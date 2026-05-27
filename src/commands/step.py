@@ -14,6 +14,11 @@ log = logging.getLogger(__name__)
 
 def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     step_parser = subparsers.add_parser("step", help="Export 3D models of PCB in STEP format.")
+    step_parser.add_argument(
+        "--no-dnp",
+        action="store_true",
+        help="Exclude DNP components from STEP export.",
+    )
     step_parser.set_defaults(func=run)
 
 
@@ -48,6 +53,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
     export_step(
         pro.pcb_root.fs_path,
         output_file_path,
+        exclude_dnp=args.no_dnp,
         verbose=args.debug,
     )
 
@@ -69,10 +75,14 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
 def export_step(
     input_pcb_file: str,
     output_file_name: str = '""',
+    exclude_dnp: bool = False,
     verbose: bool = False,
 ) -> None:
     """Generate 3D STEP model from the given PCB file."""
 
     step_export_cli_command = ["pcb", "export", "step", "--subst-models", input_pcb_file, "-o", output_file_name]
+
+    if exclude_dnp:
+        step_export_cli_command.extend(["--no-dnp"])
 
     run_kicad_cli(step_export_cli_command, verbose)
