@@ -33,6 +33,7 @@ dependencies = [
     "platformdirs==4.9.6",
     "pyspellchecker==0.9.0",
     "pyyaml==6.0.3",
+    "pyserde==0.31.3",
 ]
 
 [tool.setuptools_scm]

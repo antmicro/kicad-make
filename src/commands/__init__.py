@@ -25,4 +25,5 @@ from . import (
     version,
     wireframe,
     check,
+    counterparts,
 )
