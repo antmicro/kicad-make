@@ -19,7 +19,7 @@ class Counterpart:
 class Hwproject:
     meta: str | None
     variants: list[str] | None
-    alternatives: dict[str, list[Counterpart]]
+    counterparts: dict[str, list[Counterpart]]
 
     @classmethod
     def from_file(cls, path: Path) -> Hwproject:
