@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import logging
 
-from common.hwproject import Hwproject
+from common.hwproject import Hwproject, Counterpart
 from common.kicad_project import KicadProject
 
 log = logging.getLogger(__name__)
@@ -22,28 +22,37 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 def run(pro: KicadProject, args: argparse.Namespace) -> None:
     counterparts_path = Path(args.counterparts)
-    hwproject = Hwproject.from_file(counterparts_path)
+    counterparts = Hwproject.from_file(counterparts_path)
     project_ids = get_project_components(pro)
     keys_to_remove = []
-    for key in hwproject.counterparts.keys():
-        if key not in project_ids:
-            keys_to_remove.append(key)
+
+    for counterpart_hwid, counterpart in counterparts.counterparts.items():
+        for counterpart_properties in counterpart.values():
+            if not counterpart_properties.auto:
+                counterpart_properties.rejected = "Unverified"
+        if counterpart_hwid not in project_ids:
+            keys_to_remove.append(counterpart_hwid)
     for key in keys_to_remove:
-        hwproject.counterparts.pop(key)
-    hwproject_path = pro.fs_path / "hwproject.yaml"
-    hwproject.to_file(hwproject_path)
-    log.info(f"Updated {hwproject_path} with counterparts")
-
-
+        counterparts.counterparts.pop(key)
+    
+    hw_project_path = pro.fs_path/'hwproject.yaml'    
+    if hw_project_path.exists():
+        hw_project = Hwproject.from_file(hw_project_path)    
+        new_counterparts = counterparts.counterparts | hw_project.counterparts
+        hw_project.counterparts = new_counterparts
+        hw_project.to_file(hw_project_path)
+        log.info(f"Updated {hw_project_path} with counterparts")
+    else:
+        counterparts.to_file(hw_project_path)
+        log.info(f"Generated new {hw_project_path} with counterparts")
+    
 def get_project_components(pro: KicadProject) -> list[str]:
     components: list[str] = []
     for sch in pro.sch:
         for symbol in sch.symbols:
             mpn = symbol.properties.get_value("MPN")
             mfr = symbol.properties.get_value("Manufacturer")
-            if not (mpn and mfr):
-                continue
-            component_id = mfr + ("|") + mpn
-            if component_id not in components:
+            component_id = Counterpart.get_component_id(mfr,mpn)
+            if component_id and component_id not in components:
                 components.append(component_id)
     return components
