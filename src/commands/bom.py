@@ -249,7 +249,7 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
     items: list[dict[str, Any]] = []
     for component in groups:
         item_entry = {
-            "amount": len(component.refs),
+            "qty_single": len(component.refs),
             "type": "PCBComponent",
             "manufacturer": component.manufacturer,
             "mpn": component.mpn,
