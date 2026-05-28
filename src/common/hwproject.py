@@ -6,9 +6,9 @@ from serde.yaml import from_yaml, to_yaml
 
 @serde
 class Counterpart:
-    desc: str = ""
+    desc: str = field(default="", skip_if_default=True)
     auto: bool = field(default=False, skip_serializing=True)
-    rejected: str | None = None
+    rejected: str | None = field(default=None, skip_if_default=True)
 
     @staticmethod
     def get_component_id(mfr: str, mpn: str) -> str | None:
@@ -41,5 +41,4 @@ class Hwproject:
         for counterpart_id, counterpart_properties in self.counterparts[component_id].items():
             if counterpart_properties and not counterpart_properties.rejected:
                 counterparts[counterpart_id] = to_dict(counterpart_properties)
-                counterparts[counterpart_id].pop("rejected")
         return counterparts
