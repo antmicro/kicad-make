@@ -3,6 +3,7 @@ from pathlib import Path
 from serde import serde, field, to_dict
 from serde.yaml import from_yaml, to_yaml
 
+
 @serde
 class Counterpart:
     desc: str = ""
@@ -10,19 +11,19 @@ class Counterpart:
     rejected: str | None = None
 
     @staticmethod
-    def get_component_id(mfr,mpn)->str|None:
+    def get_component_id(mfr: str, mpn: str) -> str | None:
         if not (mpn and mfr):
             return None
-        else:
-            return mfr + ("|") + mpn
+        return mfr + ("|") + mpn
+
 
 @serde
 class Hwproject:
-    meta: None = None
-    variants: None = None
-    counterparts: dict[str,dict[str,Counterpart|None]] = field(default_factory = dict)
+    meta: str | None = None
+    variants: str | None = None
+    counterparts: dict[str, dict[str, Counterpart | None]] = field(default_factory=dict)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         for counterpart in self.counterparts.values():
             for counterpart_id, counterpart_properties in counterpart.items():
                 if counterpart_properties is None:
@@ -35,9 +36,10 @@ class Hwproject:
     def to_file(self, path: Path) -> None:
         path.write_text(to_yaml(obj=self, sort_keys=False))
 
-    def get_counterparts_dicts(self, component_id:str):
+    def get_counterparts_dicts(self, component_id: str) -> dict:
         counterparts = {}
-        for counterpart_id, counterpart_properties in self.counterparts[component_id].items():    
-            if not counterpart_properties.rejected:
+        for counterpart_id, counterpart_properties in self.counterparts[component_id].items():
+            if counterpart_properties and not counterpart_properties.rejected:
                 counterparts[counterpart_id] = to_dict(counterpart_properties)
+                counterparts[counterpart_id].pop("rejected")
         return counterparts

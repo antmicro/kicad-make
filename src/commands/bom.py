@@ -256,7 +256,7 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
             "designators": component.refs,
         }
         items.append(item_entry)
-    hw_project_path = pro.fs_path/'hwproject.yaml'
+    hw_project_path = pro.fs_path / "hwproject.yaml"
     if hw_project_path.exists():
         hw_project = Hwproject.from_file(hw_project_path)
         for item in items:
@@ -264,7 +264,7 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
             if component_id and component_id in list(hw_project.counterparts.keys()):
                 counterparts_dicts = hw_project.get_counterparts_dicts(component_id)
                 if counterparts_dicts:
-                    item.setdefault("counterparts",counterparts_dicts)
+                    item.setdefault("counterparts", counterparts_dicts)
     content = {
         "items": items,
         "target": {
