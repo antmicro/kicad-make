@@ -2,6 +2,7 @@ from __future__ import annotations
 from pathlib import Path
 from serde import serde, field, to_dict
 from serde.yaml import from_yaml, to_yaml
+from typing import Any
 
 
 @serde
@@ -19,9 +20,8 @@ class Counterpart:
 
 @serde
 class Hwproject:
-    meta: str | None = None
-    variants: str | None = None
     counterparts: dict[str, dict[str, Counterpart | None]] = field(default_factory=dict)
+    extra: dict[str, Any] = field(flatten=True, default_factory=dict)
 
     def __post_init__(self) -> None:
         for counterpart in self.counterparts.values():
