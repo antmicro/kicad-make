@@ -1,0 +1,13 @@
+counterparts:
+  R-test-Manufacturer|R-test-MPN:
+    R-alt1-mfr|R-alt1-mpn:
+      descr: R descr
+      auto: True
+    R-alt2-mfr|R-alt2mpn:
+  U2-test-Manufacturer|U2-test-MPN:
+    u2-alt1-mfr|u2-alt1-mpn:
+      hidden-descr: U2 Hidden descr 
+      descr: U2 descr
+      auto: True
+    u2-alt2-mfr|u2-alt2-mpn:
+      auto: False

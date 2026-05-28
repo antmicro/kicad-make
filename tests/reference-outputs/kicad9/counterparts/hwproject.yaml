@@ -1,0 +1,17 @@
+meta: null
+variants: null
+counterparts:
+  R-test-Manufacturer|R-test-MPN:
+    R-alt1-mfr|R-alt1-mpn:
+      desc: ''
+      rejected: null
+    R-alt2-mfr|R-alt2mpn:
+      desc: ''
+      rejected: Unverified
+  U2-test-Manufacturer|U2-test-MPN:
+    u2-alt1-mfr|u2-alt1-mpn:
+      desc: ''
+      rejected: null
+    u2-alt2-mfr|u2-alt2-mpn:
+      desc: ''
+      rejected: Unverified
