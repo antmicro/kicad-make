@@ -1,0 +1,12 @@
+counterparts:
+  R-test-Manufacturer|R-test-MPN:
+    R-alt1-mfr|R-alt1-mpn:
+      desc: R descr
+    R-alt2-mfr|R-alt2mpn:
+      rejected: Unverified
+  U2-test-Manufacturer|U2-test-MPN:
+    u2-alt1-mfr|u2-alt1-mpn:
+      desc: U2 descr
+    u2-alt2-mfr|u2-alt2-mpn:
+      rejected: Unverified
+      

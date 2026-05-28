@@ -1,8 +1,10 @@
 import logging
 import unittest
 from pathlib import Path
-
-from kmake_test_common import KmakeTestCase
+import shutil
+from kmake_test_common import KmakeTestCase, KicadProject
+from askiff import Schematic
+import yaml
 
 
 class BomTest(KmakeTestCase, unittest.TestCase):
@@ -106,6 +108,25 @@ class BomTest(KmakeTestCase, unittest.TestCase):
             self.target_dir / "doc" / "test_project-BOM-ALL.csv",
             True,
         )
+
+    def test_yaml(self) -> None:
+        # Add MPN & manufacturer to U2
+        sch = Schematic().from_file(self.target_dir / "receiver.kicad_sch")
+        for s in sch.symbols:
+            ref = s.properties.ref.value
+            if ref == "U2":
+                s.properties.set("MPN", "U2-test-MPN")
+                s.properties.set("Manufacturer", "U2-test-Manufacturer")
+        sch.to_file()
+        self.kpro = KicadProject()
+        hw_pro_path = self.TEST_DIR / "share-dir" / "hwproject.yaml"
+        hw_pro_target = self.target_dir / "hwproject.yaml"
+        shutil.copy(hw_pro_path, hw_pro_target)
+        args = ["--yaml"]
+        self.run_test_command(args)
+        ref = yaml.safe_load(Path(self.ref_dir / "test_project-BOM-populated.yaml").read_text())
+        target = yaml.safe_load(Path(self.target_dir / "doc" / "test_project-BOM-populated.yaml").read_text())
+        self.assertDictEqual(ref, target)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,156 @@
+items:
+-   designators:
+    - C1
+    - C2
+    - C3
+    - C4
+    - C5
+    - C6
+    - C7
+    - C8
+    - C9
+    - C10
+    - C11
+    - C12
+    - C13
+    - C14
+    - C16
+    - C18
+    - C20
+    - C22
+    - C24
+    - C26
+    - C29
+    - C31
+    - C34
+    - C36
+    - C38
+    - C39
+    - C40
+    manufacturer: ''
+    mpn: ''
+    qty_single: 27
+    type: PCBComponent
+-   designators:
+    - C15
+    - C17
+    - C19
+    - C21
+    - C23
+    - C25
+    - C27
+    - C28
+    - C30
+    - C32
+    - C33
+    - C35
+    - C37
+    manufacturer: ''
+    mpn: ''
+    qty_single: 13
+    type: PCBComponent
+-   designators:
+    - D1
+    - D2
+    manufacturer: ''
+    mpn: ''
+    qty_single: 2
+    type: PCBComponent
+-   designators:
+    - FB1
+    - FB2
+    manufacturer: ''
+    mpn: ''
+    qty_single: 2
+    type: PCBComponent
+-   designators:
+    - J1
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - J2
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - J3
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - J4
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - R4
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - R5
+    - R8
+    - R12
+    manufacturer: ''
+    mpn: ''
+    qty_single: 3
+    type: PCBComponent
+-   designators:
+    - R6
+    - R7
+    - R10
+    manufacturer: ''
+    mpn: ''
+    qty_single: 3
+    type: PCBComponent
+-   designators:
+    - R13
+    - R14
+    - R15
+    - R16
+    manufacturer: ''
+    mpn: ''
+    qty_single: 4
+    type: PCBComponent
+-   designators:
+    - U1
+    manufacturer: ''
+    mpn: ASDMB-28.6363MHz-XY
+    qty_single: 1
+    type: PCBComponent
+-   counterparts:
+        u2-alt1-mfr|u2-alt1-mpn:
+            desc: U2 descr
+    designators:
+    - U2
+    manufacturer: U2-test-Manufacturer
+    mpn: U2-test-MPN
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - U3
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - U4
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+-   designators:
+    - U6
+    manufacturer: ''
+    mpn: ''
+    qty_single: 1
+    type: PCBComponent
+target:
+    name: test_project
+    revision: 1.0.0
