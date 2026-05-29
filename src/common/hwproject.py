@@ -33,4 +33,6 @@ class Hwproject:
         for counterpart_id, counterpart_properties in self.counterparts[component_id].items():
             if counterpart_properties and not counterpart_properties.rejected:
                 counterparts[counterpart_id] = to_dict(counterpart_properties)
+            else:
+                counterparts[counterpart_id] = {}
         return counterparts
