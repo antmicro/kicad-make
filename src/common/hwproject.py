@@ -20,7 +20,7 @@ class Counterpart:
 
 @serde
 class Hwproject:
-    extra: dict[str, Any] = field(flatten=True)
+    extra: dict[str, Any] = field(flatten=True, default_factory=dict)
     counterparts: dict[str, dict[str, Counterpart | None]] = field(default_factory=dict)
 
     @classmethod
@@ -30,11 +30,11 @@ class Hwproject:
     def to_file(self, path: Path) -> None:
         path.write_text(to_yaml(obj=self, sort_keys=False))
 
-    def get_counterparts_dicts(self, component_id: str) -> dict[str, dict[str, str]]:
+    def get_counterparts_dicts(self, component_id: str) -> dict[str, dict[str, str]] | None:
         counterparts = {}
         for counterpart_id, counterpart_properties in self.counterparts[component_id].items():
             if counterpart_properties and not counterpart_properties.rejected:
                 counterparts[counterpart_id] = to_dict(counterpart_properties)
-            else:
+            if not counterpart_properties:
                 counterparts[counterpart_id] = {}
         return counterparts
