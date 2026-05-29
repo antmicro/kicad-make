@@ -46,8 +46,6 @@ def get_project_components(pro: KicadProject) -> list[str]:
         for symbol in sch.symbols:
             mpn = symbol.properties.get_value("MPN")
             mfr = symbol.properties.get_value("Manufacturer")
-            if mfr is None or mpn is None:
-                continue
             component_id = Counterpart.get_component_id(mfr, mpn)
             if component_id and component_id not in components:
                 components.append(component_id)

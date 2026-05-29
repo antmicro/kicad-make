@@ -12,7 +12,9 @@ class Counterpart:
     rejected: str | None = field(default=None, skip_if_default=True)
 
     @staticmethod
-    def get_component_id(mfr: str, mpn: str) -> str:
+    def get_component_id(mfr: str | None, mpn: str | None) -> str | None:
+        if not mpn or not mfr:
+            return None
         return mfr + ("|") + mpn
 
 
