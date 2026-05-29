@@ -21,12 +21,6 @@ class Hwproject:
     extra: dict[str, Any] = field(flatten=True)
     counterparts: dict[str, dict[str, Counterpart | None]] = field(default_factory=dict)
 
-    def __post_init__(self) -> None:
-        for counterpart in self.counterparts.values():
-            for counterpart_id, counterpart_properties in counterpart.items():
-                if counterpart_properties is None:
-                    counterpart[counterpart_id] = Counterpart()
-
     @classmethod
     def from_file(cls, path: Path) -> Hwproject:
         return from_yaml(cls, path.read_text())

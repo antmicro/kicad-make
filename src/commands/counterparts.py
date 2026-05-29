@@ -31,6 +31,8 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
             continue
         hw_project.counterparts.setdefault(part_id, {})
         for counterpart_id, counterpart_properties in counterparts.items():
+            if counterpart_properties is None:
+                counterpart_properties = Counterpart()
             if not counterpart_properties.auto:
                 counterpart_properties.rejected = "Unverified"
             hw_project.counterparts[part_id].setdefault(counterpart_id, counterpart_properties)
