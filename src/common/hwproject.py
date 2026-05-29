@@ -18,8 +18,8 @@ class Counterpart:
 
 @serde
 class Hwproject:
+    extra: dict[str, Any] = field(flatten=True)
     counterparts: dict[str, dict[str, Counterpart | None]] = field(default_factory=dict)
-    extra: dict[str, Any] = field(flatten=True, default_factory=dict)
 
     def __post_init__(self) -> None:
         for counterpart in self.counterparts.values():
@@ -34,7 +34,7 @@ class Hwproject:
     def to_file(self, path: Path) -> None:
         path.write_text(to_yaml(obj=self, sort_keys=False))
 
-    def get_counterparts_dicts(self, component_id: str) -> dict:
+    def get_counterparts_dicts(self, component_id: str) -> dict[str, dict[str, str]]:
         counterparts = {}
         for counterpart_id, counterpart_properties in self.counterparts[component_id].items():
             if counterpart_properties and not counterpart_properties.rejected:

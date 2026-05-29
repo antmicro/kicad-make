@@ -20,30 +20,22 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run(pro: KicadProject, args: argparse.Namespace) -> None:
-    counterparts_path = Path(args.counterparts)
-    counterparts = Hwproject.from_file(counterparts_path)
+    global_counterparts_path = Path(args.counterparts)
+    global_counterparts = Hwproject.from_file(global_counterparts_path)
     project_ids = get_project_components(pro)
-    keys_to_remove = []
-
-    for counterpart_hwid, counterpart in counterparts.counterparts.items():
-        for counterpart_properties in counterpart.values():
-            if not counterpart_properties.auto:
-                counterpart_properties.rejected = "Unverified"
-        if counterpart_hwid not in project_ids:
-            keys_to_remove.append(counterpart_hwid)
-    for key in keys_to_remove:
-        counterparts.counterparts.pop(key)
 
     hw_project_path = pro.fs_path / "hwproject.yaml"
-    if hw_project_path.exists():
-        hw_project = Hwproject.from_file(hw_project_path)
-        new_counterparts = deep_merge_dicts(counterparts.counterparts, hw_project.counterparts)
-        hw_project.counterparts = new_counterparts
-        hw_project.to_file(hw_project_path)
-        log.info(f"Updated {hw_project_path} with counterparts")
-    else:
-        counterparts.to_file(hw_project_path)
-        log.info(f"Generated new {hw_project_path} with counterparts")
+    hw_project = Hwproject.from_file(hw_project_path) if hw_project_path.exists() else Hwproject()
+    for part_id, counterparts in global_counterparts.counterparts.items():
+        if part_id not in project_ids:
+            continue
+        hw_project.counterparts.setdefault(part_id, {})
+        for counterpart_id, counterpart_properties in counterparts.items():
+            if not counterpart_properties.auto:
+                counterpart_properties.rejected = "Unverified"
+            hw_project.counterparts[part_id].setdefault(counterpart_id, counterpart_properties)
+    hw_project.to_file(hw_project_path)
+    log.info(f"Updated {hw_project_path} with counterparts")
 
 
 def get_project_components(pro: KicadProject) -> list[str]:
@@ -58,12 +50,3 @@ def get_project_components(pro: KicadProject) -> list[str]:
             if component_id and component_id not in components:
                 components.append(component_id)
     return components
-
-def deep_merge_dicts(dict1:dict, dict2:dict)->dict:
-    result = dict1.copy()
-    for key, value in dict2.items():
-        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
-            result[key] = deep_merge_dicts(result[key], value)
-        else:
-            result[key] = value
-    return result
