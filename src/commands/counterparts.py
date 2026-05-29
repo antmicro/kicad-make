@@ -15,8 +15,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
         "counterparts",
         help="Generate project specific counterparts list",
     )
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument("-c", "--counterparts", action="store", help="Provide custom alternatives file")
+    parser.add_argument("-c", "--counterparts", action="store", help="Provide custom alternatives file")
     parser.set_defaults(func=run)
 
 
@@ -38,7 +37,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
     hw_project_path = pro.fs_path / "hwproject.yaml"
     if hw_project_path.exists():
         hw_project = Hwproject.from_file(hw_project_path)
-        new_counterparts = counterparts.counterparts | hw_project.counterparts
+        new_counterparts = deep_merge_dicts(counterparts.counterparts, hw_project.counterparts)
         hw_project.counterparts = new_counterparts
         hw_project.to_file(hw_project_path)
         log.info(f"Updated {hw_project_path} with counterparts")
@@ -59,3 +58,12 @@ def get_project_components(pro: KicadProject) -> list[str]:
             if component_id and component_id not in components:
                 components.append(component_id)
     return components
+
+def deep_merge_dicts(dict1:dict, dict2:dict)->dict:
+    result = dict1.copy()
+    for key, value in dict2.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = deep_merge_dicts(result[key], value)
+        else:
+            result[key] = value
+    return result
