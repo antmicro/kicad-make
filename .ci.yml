@@ -140,7 +140,6 @@ test-kicad9-docker:
 
 test-kicad10-docker:
   extends: .pytest-base
-  allow_failure: True
   image: $CI_REGISTRY_IMAGE/kmake-kicad10:${CI_COMMIT_REF_SLUG}-testing
   variables:
     KICAD_VERSION: "kicad10"
