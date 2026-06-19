@@ -80,7 +80,6 @@ build-deploy-testing-kmake-kicad9:
 
 build-deploy-testing-kmake-kicad10:
   extends: .build-kmake-docker-image
-  allow_failure: True
   variables:
     KICAD_VERSION: "kicad10"
 
@@ -94,7 +93,6 @@ build-production-files-prepare-blend-kicad9:
 
 build-production-files-prepare-blend-kicad10:
   extends: .build-production-files-prepare-blend
-  allow_failure: True
   image: $CI_REGISTRY_IMAGE/kmake-kicad10:${CI_COMMIT_REF_SLUG}-testing
   variables:
     KICAD_VERSION: "kicad10"
@@ -165,7 +163,6 @@ deploy-main-kmake-kicad9:
 
 deploy-main-kmake-kicad10:
   extends: .deploy-main-kmake
-  allow_failure: True
   variables:
     KICAD_VERSION: "kicad10"
 
