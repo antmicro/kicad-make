@@ -86,7 +86,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     # Get all components that are marked Exclude from bill of materials
     exclude_from_bom_components = get_excluded_from_bom_components(pro)
     log.debug(
-        f"Found {len(exclude_from_bom_components)} schematic component{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
+        f"Found {len(exclude_from_bom_components)} schematic component"
+        "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
     )
 
     # Count components that need cleanup
@@ -162,7 +163,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
                     if instance.reference.startswith("#"):
                         continue
                     if instance.reference not in sym_exclude_from_bom_components and any(
-                        [uid in instance.path.segments and prop.exclude_from_bom for uid, prop in sheet_prop.items()]
+                        [uid in instance.path.segments and not prop.in_bom for uid, prop in sheet_prop.items()]
                     ):
                         sym_exclude_from_bom_components.append(instance.reference)
     log.debug(f"Exclude from bom references from schematic: {' '.join(sorted(sym_exclude_from_bom_components))}")
@@ -310,4 +311,4 @@ def update_efb_on_pcb(
 def set_fp_efb_state(footprint: Footprint, efb_state: bool) -> None:
     if not footprint.attributes.board_only and footprint.attributes.exclude_from_bom != efb_state:
         footprint.attributes.exclude_from_bom = efb_state
-        log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {dnp_state}")
+        log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {efb_state}")
