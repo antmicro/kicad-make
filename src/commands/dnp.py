@@ -153,7 +153,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
                         sym_dnp.append(instance.reference)
     log.debug(f"DNP references from schematic: {' '.join(sorted(sym_dnp))}")
 
-    # resolve sheet level exclude from components
+    # resolve sheet level exclude from BOM components
     for schematic in pro.sch:
         for symbol in schematic.symbols:
             for project_instances in symbol.instances:
@@ -190,19 +190,24 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_exclude_from_bom_components:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
-        # Verify component attributes
+        # Display warnings for components only on PCB (WIP)
         for fp in pcb.footprints:
+
             value_prop = fp.properties.get("Value")
             short_name = f"{fp.properties.ref.value}: {value_prop.value if value_prop else ''}"
 
+            # its taken as component attribute "Not in schematic"
+            if fp.attributes.board_only:
+                broken_logs.append(f"Footprint {short_name} is only on PCB")
+            if fp.properties.get("DNP"):
+                broken_logs.append(f"Footprint {short_name} has an additional 'DNP' property set")
             if fp.attributes.exclude_from_bom:
                 broken_logs.append(f"Footprint {short_name} has an additional 'Exclude from BOM' attribute set")
             if fp.attributes.exclude_from_pos_files:
                 broken_logs.append(
                     f"Footprint {short_name} has an additional 'Exclude from position files' attribute set"
                 )
-            if fp.properties.get("DNP"):
-                broken_logs.append(f"Footprint {short_name} has an additional 'DNP' property set")
+
         for text in broken_logs:
             log.warning(text)
         if broken_logs:
@@ -235,15 +240,8 @@ def is_dnp(component: SymbolSchematic) -> bool:
 def get_excluded_from_bom_components(pro: Project) -> list[SymbolSchematic]:
     components = []
     for schematic in pro.sch:
-        components.extend([symbol for symbol in schematic.symbols if is_excluded_from_bom(symbol)])
+        components.extend([symbol for symbol in schematic.symbols if not symbol.in_bom])
     return components
-
-
-# Checks whether component is excluded from BOM
-def is_excluded_from_bom(component: SymbolSchematic) -> bool:
-    if component.in_bom:
-        return False
-    return True
 
 
 def get_cleanup_components(pro: Project) -> list[SymbolSchematic]:
