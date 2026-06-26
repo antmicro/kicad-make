@@ -66,18 +66,18 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     broken_logs: list[str] = []
 
     # Get all components that are marked DNP
-    dnp_components = find_symbols_by_attr(pro, is_dnp)
+    dnp_components = find_components_by_attr(pro, is_dnp)
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
 
     # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = find_symbols_by_attr(pro, is_efb)
+    exclude_from_bom_components = find_components_by_attr(pro, is_efb)
     log.debug(
         f"Found {len(exclude_from_bom_components)} schematic component"
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
     )
 
     # Count components that need cleanup
-    cleanup_list = find_symbols_by_attr(pro, is_cleanup)
+    cleanup_list = find_components_by_attr(pro, is_cleanup)
     cleanup_count = len(cleanup_list)
 
     if cleanup_count:
@@ -254,7 +254,7 @@ def is_efb(component: SymbolSchematic) -> bool:
     return False
 
 
-def find_symbols_by_attr(pro: Project, condition: Callable) -> list[SymbolSchematic]:
+def find_components_by_attr(pro: Project, condition: Callable) -> list[SymbolSchematic]:
     symbols = []
     for schematic in pro.sch:
         symbols.extend([symbol for symbol in schematic.symbols if condition(symbol)])
