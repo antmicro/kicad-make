@@ -172,8 +172,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     if not pcb:
         log.warning("No PCB file in project!")
         sys.exit(0)
-    fp_dnp = find_dnp_footprints_on_pcb(pcb)
-    fp_efb = find_efb_footprints_on_pcb(pcb)
+    fp_dnp = find_footprints_by_attr_on_pcb(pcb, "dnp")
+    fp_efb = find_footprints_by_attr_on_pcb(pcb, "exclude_from_bom")
 
     if args.list_broken:
         for sym in sym_dnp:
@@ -262,22 +262,13 @@ def clean_up_component(component: SymbolSchematic) -> None:
         component.dnp = True
 
 
-# Find footprints set as DNP
-def find_dnp_footprints_on_pcb(board: Board) -> list[str]:
-    fp_dnp = []
+# Find footprints by attribute
+def find_footprints_by_attr_on_pcb(board: Board, attribute: str) -> list[str]:
+    footprints = []
     for fp in board.footprints:
-        if fp.attributes.dnp and not fp.attributes.board_only:
-            fp_dnp.append(fp.properties.ref.value)
-    return fp_dnp
-
-
-# Find footprints set as Exclude from bill of materials
-def find_efb_footprints_on_pcb(board: Board) -> list[str]:
-    fp_efb = []
-    for fp in board.footprints:
-        if fp.attributes.exclude_from_bom and not fp.attributes.board_only:
-            fp_efb.append(fp.properties.ref.value)
-    return fp_efb
+        if getattr(fp.attributes, attribute) and not fp.attributes.board_only:
+            footprints.append(fp.properties.ref.value)
+    return footprints
 
 
 # Updates DNP property on PCB footprints
