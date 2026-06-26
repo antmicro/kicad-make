@@ -57,21 +57,6 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     parser.set_defaults(func=run)
 
 
-def cleanup_sch(malformed_components: list[SymbolSchematic]) -> None:
-    # Cleanup components
-    log.info(f"Fixing legacy schematic component{'s' if len(malformed_components) != 1 else ''}")
-    for component in malformed_components:
-        clean_up_component(component)
-
-
-# Remove from PCB footprints additional properties doubling checkboxes functionality
-def cleanup_pcb(pcb: Board) -> None:
-    log.info("Fixing legacy PCB components")
-    for fp in pcb.footprints:
-        for prop in ["DNP", "dnp"]:
-            fp.properties.pop(prop)
-
-
 def run(pro: Project, args: argparse.Namespace) -> None:
     # Read in all schematic files
     if args.list_broken and args.fix_legacy:
@@ -80,18 +65,18 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     broken_logs: list[str] = []
 
     # Get all components that are marked DNP
-    dnp_components = get_dnp_components(pro)
+    dnp_components = find_symbols_by_attr(pro, is_dnp)
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
 
     # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = get_excluded_from_bom_components(pro)
+    exclude_from_bom_components = find_symbols_by_attr(pro, is_efb)
     log.debug(
         f"Found {len(exclude_from_bom_components)} schematic component"
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
     )
 
     # Count components that need cleanup
-    cleanup_list = get_cleanup_components(pro)
+    cleanup_list = find_symbols_by_attr(pro, is_cleanup)
     cleanup_count = len(cleanup_list)
 
     if cleanup_count:
@@ -172,8 +157,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     if not pcb:
         log.warning("No PCB file in project!")
         sys.exit(0)
-    fp_dnp = find_footprints_by_attr_on_pcb(pcb, "dnp")
-    fp_efb = find_footprints_by_attr_on_pcb(pcb, "exclude_from_bom")
+    fp_dnp = find_footprints_by_attr(pcb, "dnp")
+    fp_efb = find_footprints_by_attr(pcb, "exclude_from_bom")
 
     if args.list_broken:
         for sym in sym_dnp:
@@ -223,34 +208,19 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     pro.save()
 
 
-def get_dnp_components(pro: Project) -> list[SymbolSchematic]:
-    components = []
-    for schematic in pro.sch:
-        components.extend([symbol for symbol in schematic.symbols if is_dnp(symbol)])
-    return components
+def cleanup_sch(malformed_components: list[SymbolSchematic]) -> None:
+    # Cleanup components
+    log.info(f"Fixing legacy schematic component{'s' if len(malformed_components) != 1 else ''}")
+    for component in malformed_components:
+        clean_up_component(component)
 
 
-# Checks whether component is DNP based on DNP property and attribute
-def is_dnp(component: SymbolSchematic) -> bool:
-    if component.dnp or component.properties.get_value("DNP") not in [None, "", "~"]:
-        return True
-    return False
-
-
-def get_excluded_from_bom_components(pro: Project) -> list[SymbolSchematic]:
-    components = []
-    for schematic in pro.sch:
-        components.extend([symbol for symbol in schematic.symbols if not symbol.in_bom])
-    return components
-
-
-def get_cleanup_components(pro: Project) -> list[SymbolSchematic]:
-    components = []
-    for schematic in pro.sch:
-        for comp in schematic.symbols:
-            if comp.properties.get("DNP") is not None:
-                components.append(comp)
-    return components
+# Remove from PCB footprints additional properties doubling checkboxes functionality
+def cleanup_pcb(pcb: Board) -> None:
+    log.info("Fixing legacy PCB components")
+    for fp in pcb.footprints:
+        for prop in ["DNP", "dnp"]:
+            fp.properties.pop(prop)
 
 
 # Cleans up component - sets DNP attribute and removes legacy DNP property
@@ -262,8 +232,34 @@ def clean_up_component(component: SymbolSchematic) -> None:
         component.dnp = True
 
 
-# Find footprints by attribute
-def find_footprints_by_attr_on_pcb(board: Board, attribute: str) -> list[str]:
+def is_cleanup(component: SymbolSchematic) -> bool:
+    if component.properties.get("DNP") is not None:
+        return True
+    return False
+
+
+# Checks whether component is DNP based on DNP property and attribute
+def is_dnp(component: SymbolSchematic) -> bool:
+    if component.dnp or component.properties.get_value("DNP") not in [None, "", "~"]:
+        return True
+    return False
+
+
+# Checks whether component is Excluded from BOM based on attribute
+def is_efb(component: SymbolSchematic) -> bool:
+    if not component.in_bom:
+        return True
+    return False
+
+
+def find_symbols_by_attr(pro: Project, condition) -> list[SymbolSchematic]:
+    symbols = []
+    for schematic in pro.sch:
+        symbols.extend([symbol for symbol in schematic.symbols if condition(symbol)])
+    return symbols
+
+
+def find_footprints_by_attr(board: Board, attribute: str) -> list[str]:
     footprints = []
     for fp in board.footprints:
         if getattr(fp.attributes, attribute) and not fp.attributes.board_only:
