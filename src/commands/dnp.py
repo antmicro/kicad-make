@@ -4,6 +4,7 @@ import logging
 import re
 import sys
 from dataclasses import dataclass
+from collections.abc import Callable
 
 from askiff import Board, Project, Schematic
 from askiff.footprint import Footprint
@@ -203,8 +204,9 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug("Updating PCB")
     if args.fix_legacy:
         cleanup_pcb(pcb)
-    update_dnp_on_pcb(sym_dnp, pcb)
-    update_efb_on_pcb(sym_exclude_from_bom_components, pcb)
+
+    update_footprint_state(sym_dnp, pcb, set_fp_dnp_state)
+    update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_efb_state)
     pro.save()
 
 
@@ -252,7 +254,7 @@ def is_efb(component: SymbolSchematic) -> bool:
     return False
 
 
-def find_symbols_by_attr(pro: Project, condition) -> list[SymbolSchematic]:
+def find_symbols_by_attr(pro: Project, condition: Callable) -> list[SymbolSchematic]:
     symbols = []
     for schematic in pro.sch:
         symbols.extend([symbol for symbol in schematic.symbols if condition(symbol)])
@@ -267,33 +269,18 @@ def find_footprints_by_attr(board: Board, attribute: str) -> list[str]:
     return footprints
 
 
-# Updates DNP property on PCB footprints
-def update_dnp_on_pcb(
-    references: list[str],
-    board: Board,
-) -> None:
+def update_footprint_state(references: list[str], board: Board, set_state: Callable) -> None:
     for footprint in board.footprints:
-        set_fp_dnp_state(footprint, footprint.properties.ref.value in references)
+        set_state(footprint, footprint.properties.ref.value in references)
 
 
-# Updates footprint to have dnp field
-def set_fp_dnp_state(footprint: Footprint, dnp_state: bool) -> None:
-    if not footprint.attributes.board_only and footprint.attributes.dnp != dnp_state:
-        footprint.attributes.dnp = dnp_state
-        log.debug(f"Setting {footprint.properties.ref.value} DNP to: {dnp_state}")
+def set_fp_dnp_state(footprint: Footprint, state: bool) -> None:
+    if not footprint.attributes.board_only and footprint.attributes.dnp != state:
+        footprint.attributes.dnp = state
+        log.debug(f"Setting {footprint.properties.ref.value} DNP to: {state}")
 
 
-# Updates Exclude from bill or materials property on PCB footprints
-def update_efb_on_pcb(
-    references: list[str],
-    board: Board,
-) -> None:
-    for footprint in board.footprints:
-        set_fp_efb_state(footprint, footprint.properties.ref.value in references)
-
-
-# Updates footprint to have Exclude from bill or materials field
-def set_fp_efb_state(footprint: Footprint, efb_state: bool) -> None:
-    if not footprint.attributes.board_only and footprint.attributes.exclude_from_bom != efb_state:
-        footprint.attributes.exclude_from_bom = efb_state
-        log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {efb_state}")
+def set_fp_efb_state(footprint: Footprint, state: bool) -> None:
+    if not footprint.attributes.board_only and footprint.attributes.exclude_from_bom != state:
+        footprint.attributes.exclude_from_bom = state
+        log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {state}")
