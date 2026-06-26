@@ -1,9 +1,9 @@
 (export
 	(version "E")
 	(design
-		(source "antmicro-kmake-script/.askiff/test_projects/kicad10/test_project.kicad_sch")
-		(date "2026-05-14T15:57:18")
-		(tool "Eeschema 10.0.0-unknown")
+		(source ".askiff/test_projects/kicad10/test_project.kicad_sch")
+		(date "2026-06-26T15:21:58")
+		(tool "Eeschema 10.0.4")
 		(sheet
 			(number "1")
 			(name "/")
@@ -315,7 +315,7 @@
 			)
 			(property
 				(name "Sheetname")
-				(value "")
+				(value "test_project")
 			)
 			(property
 				(name "Sheetfile")
@@ -372,7 +372,7 @@
 			)
 			(property
 				(name "Sheetname")
-				(value "")
+				(value "test_project")
 			)
 			(property
 				(name "Sheetfile")
@@ -429,7 +429,7 @@
 			)
 			(property
 				(name "Sheetname")
-				(value "")
+				(value "test_project")
 			)
 			(property
 				(name "Sheetfile")
@@ -5112,6 +5112,23 @@
 			(property
 				(name "dnp")
 			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
+			)
 			(property
 				(name "ki_keywords")
 				(value "R res resistor")
@@ -5175,6 +5192,23 @@
 			)
 			(property
 				(name "dnp")
+			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
 			)
 			(property
 				(name "ki_keywords")
@@ -5240,6 +5274,23 @@
 			(property
 				(name "dnp")
 			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
+			)
 			(property
 				(name "ki_keywords")
 				(value "R res resistor")
@@ -5303,6 +5354,23 @@
 			)
 			(property
 				(name "dnp")
+			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
 			)
 			(property
 				(name "ki_keywords")
@@ -5368,6 +5436,23 @@
 			(property
 				(name "dnp")
 			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
+			)
 			(property
 				(name "ki_keywords")
 				(value "test point tp")
@@ -5429,6 +5514,23 @@
 			(property
 				(name "dnp")
 			)
+			(variants
+				(variant
+					(name "NO LEDS")
+					(property
+						(name "dnp")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_bom")
+						(value "1")
+					)
+					(property
+						(name "exclude_from_sim")
+						(value "1")
+					)
+				)
+			)
 			(property
 				(name "ki_keywords")
 				(value "test point tp")
@@ -5464,22 +5566,22 @@
 					(uuid "ff9f44fd-0c56-4787-a533-40ed924f1b42")
 				)
 				(member
+					(uuid "b4b21dc7-871a-4217-945b-af2420411a37")
+				)
+				(member
 					(uuid "26777a73-c41f-452f-a4ca-9708228bd6d4")
 				)
 				(member
-					(uuid "0226e162-ac91-452c-afa0-2ea4b0b44746")
+					(uuid "c0a00dc3-c2ae-41c6-bb0b-71d5629a13b7")
 				)
 				(member
-					(uuid "c0a00dc3-c2ae-41c6-bb0b-71d5629a13b7")
+					(uuid "0226e162-ac91-452c-afa0-2ea4b0b44746")
 				)
 				(member
 					(uuid "a67f5433-ffb1-4a64-a695-e3d941a5c473")
 				)
 				(member
 					(uuid "ad9c8ed4-d178-4747-9f9c-78d78d474be6")
-				)
-				(member
-					(uuid "b4b21dc7-871a-4217-945b-af2420411a37")
 				)
 				(member
 					(uuid "ee9d4c75-60d8-4c04-a22e-9da0b8e55f17")
@@ -6750,7 +6852,7 @@
 		(net
 			(code "1")
 			(name "+1V8")
-			(class "Default")
+			(class "power")
 			(node
 				(ref "C14")
 				(pin "1")
@@ -6895,7 +6997,7 @@
 		(net
 			(code "2")
 			(name "+3.3VA")
-			(class "Default")
+			(class "power")
 			(node
 				(ref "C28")
 				(pin "1")
@@ -7028,7 +7130,7 @@
 		(net
 			(code "3")
 			(name "+3V3")
-			(class "Default")
+			(class "HighPower,power")
 			(node
 				(ref "C11")
 				(pin "1")
@@ -7750,7 +7852,7 @@
 		(net
 			(code "41")
 			(name "/Connectors/hdmi_in.CK+")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C9")
 				(pin "1")
@@ -7766,7 +7868,7 @@
 		(net
 			(code "42")
 			(name "/Connectors/hdmi_in.CK-")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C10")
 				(pin "1")
@@ -7782,7 +7884,7 @@
 		(net
 			(code "43")
 			(name "/Connectors/hdmi_in.D0+")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C7")
 				(pin "1")
@@ -7798,7 +7900,7 @@
 		(net
 			(code "44")
 			(name "/Connectors/hdmi_in.D0-")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C8")
 				(pin "1")
@@ -7814,7 +7916,7 @@
 		(net
 			(code "45")
 			(name "/Connectors/hdmi_in.D1+")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C5")
 				(pin "1")
@@ -7830,7 +7932,7 @@
 		(net
 			(code "46")
 			(name "/Connectors/hdmi_in.D1-")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C6")
 				(pin "1")
@@ -7846,7 +7948,7 @@
 		(net
 			(code "47")
 			(name "/Connectors/hdmi_in.D2+")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C3")
 				(pin "1")
@@ -7862,7 +7964,7 @@
 		(net
 			(code "48")
 			(name "/Connectors/hdmi_in.D2-")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C4")
 				(pin "1")
@@ -7906,7 +8008,7 @@
 		(net
 			(code "50")
 			(name "/Connectors/hdmi_in.SCL")
-			(class "Default")
+			(class "I2C,Default")
 			(node
 				(ref "D3")
 				(pin "3")
@@ -7929,7 +8031,7 @@
 		(net
 			(code "51")
 			(name "/Connectors/hdmi_in.SDA")
-			(class "Default")
+			(class "I2C,Default")
 			(node
 				(ref "D3")
 				(pin "4")
@@ -7974,7 +8076,7 @@
 		(net
 			(code "60")
 			(name "/Receiver/ADV7611_CK_N")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C10")
 				(pin "2")
@@ -7990,7 +8092,7 @@
 		(net
 			(code "61")
 			(name "/Receiver/ADV7611_CK_P")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C9")
 				(pin "2")
@@ -8006,7 +8108,7 @@
 		(net
 			(code "62")
 			(name "/Receiver/ADV7611_D0_N")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C8")
 				(pin "2")
@@ -8022,7 +8124,7 @@
 		(net
 			(code "63")
 			(name "/Receiver/ADV7611_D0_P")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C7")
 				(pin "2")
@@ -8038,7 +8140,7 @@
 		(net
 			(code "64")
 			(name "/Receiver/ADV7611_D1_N")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C6")
 				(pin "2")
@@ -8054,7 +8156,7 @@
 		(net
 			(code "65")
 			(name "/Receiver/ADV7611_D1_P")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C5")
 				(pin "2")
@@ -8070,7 +8172,7 @@
 		(net
 			(code "66")
 			(name "/Receiver/ADV7611_D2_N")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C4")
 				(pin "2")
@@ -8086,7 +8188,7 @@
 		(net
 			(code "67")
 			(name "/Receiver/ADV7611_D2_P")
-			(class "Default")
+			(class "100Ohm-diff_HDMI")
 			(node
 				(ref "C3")
 				(pin "2")
@@ -8621,7 +8723,7 @@
 		(net
 			(code "83")
 			(name "Net-(U4-VOUT)")
-			(class "Default")
+			(class "power")
 			(node
 				(ref "FB1")
 				(pin "1")
