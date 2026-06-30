@@ -65,6 +65,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
     broken_logs: list[str] = []
 
+    check_cleanup(pro, args, broken_logs)
+
     # Get all components that are marked DNP
     dnp_components = find_components_by_attr(pro, is_dnp)
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
@@ -76,30 +78,6 @@ def run(pro: Project, args: argparse.Namespace) -> None:
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
     )
 
-    # Count components that need cleanup
-    cleanup_list = find_components_by_attr(pro, is_cleanup)
-    cleanup_count = len(cleanup_list)
-
-    if cleanup_count:
-        log_text = (
-            f"Malformed DNP propert{'ies' if cleanup_count != 1 else 'y'} found in "
-            f"{cleanup_count} schematic component{'s' if cleanup_count != 1 else ''}: "
-            f"{' '.join([comp.properties.ref.value for comp in cleanup_list])}."
-        )
-
-        if args.list_broken:
-            broken_logs.append(log_text)
-        else:
-            log.warning(log_text)
-
-        if args.fix_legacy:
-            cleanup_sch(cleanup_list)
-        else:
-            if args.list_broken:
-                broken_logs.append("Use `kmake dnp --fix-legacy` to fix schematics.")
-            else:
-                log.warning("Use `kmake dnp --fix-legacy` to fix schematics.")
-
     # Get symbol references from schematics
     sym_dnp = []
     sym_exclude_from_bom_components = []
@@ -107,21 +85,13 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug("Collecting all symbol references in schematics.")
     for sym in dnp_components:
         sym_dnp.append(sym.properties.ref.value)
+
         for project_instances in sym.instances:
             if project_instances.project_name != pro.project_name:
                 continue
             for instance in project_instances.instances:
                 if instance.reference not in sym_dnp:
                     sym_dnp.append(instance.reference)
-
-    for sym in exclude_from_bom_components:
-        sym_exclude_from_bom_components.append(sym.properties.ref.value)
-        for project_instances in sym.instances:
-            if project_instances.project_name != pro.project_name:
-                continue
-            for instance in project_instances.instances:
-                if instance.reference not in sym_exclude_from_bom_components:
-                    sym_exclude_from_bom_components.append(instance.reference)
 
     sheet_prop = get_sch_prop(pro.sch)
     # resolve sheet level dnp
@@ -138,6 +108,15 @@ def run(pro: Project, args: argparse.Namespace) -> None:
                     ):
                         sym_dnp.append(instance.reference)
     log.debug(f"DNP references from schematic: {' '.join(sorted(sym_dnp))}")
+
+    for sym in exclude_from_bom_components:
+        sym_exclude_from_bom_components.append(sym.properties.ref.value)
+        for project_instances in sym.instances:
+            if project_instances.project_name != pro.project_name:
+                continue
+            for instance in project_instances.instances:
+                if instance.reference not in sym_exclude_from_bom_components:
+                    sym_exclude_from_bom_components.append(instance.reference)
 
     # resolve sheet level exclude from BOM components
     for schematic in pro.sch:
@@ -176,23 +155,30 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_exclude_from_bom_components:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
-        # Display warnings for components only on PCB (WIP)
-        for fp in pcb.footprints:
+        sch_components = find_components_by_attr(pro, lambda _: True)
+        ref_values = [comp.properties.ref.value for comp in sch_components]
 
+        for fp in pcb.footprints:
             value_prop = fp.properties.get("Value")
             short_name = f"{fp.properties.ref.value}: {value_prop.value if value_prop else ''}"
 
-            # its taken as component attribute "Not in schematic"
-            if fp.attributes.board_only:
-                broken_logs.append(f"Footprint {short_name} is only on PCB")
-            if fp.properties.get("DNP"):
-                broken_logs.append(f"Footprint {short_name} has an additional 'DNP' property set")
-            if fp.attributes.exclude_from_bom:
-                broken_logs.append(f"Footprint {short_name} has an additional 'Exclude from BOM' attribute set")
-            if fp.attributes.exclude_from_pos_files:
-                broken_logs.append(
-                    f"Footprint {short_name} has an additional 'Exclude from position files' attribute set"
-                )
+            # Display warnings for components only on PCB
+            if fp.properties.ref.value not in ref_values:
+                warnings = []
+
+                if fp.attributes.board_only:
+                    warnings.append("marked as 'Only on PCB'")
+                if fp.properties.get("DNP"):
+                    warnings.append("has the 'DNP' property set")
+                if fp.attributes.exclude_from_bom:
+                    warnings.append("is excluded from BOM")
+                if fp.attributes.exclude_from_pos_files:
+                    warnings.append("is excluded from position files")
+
+                if warnings:
+                    broken_logs.append(f"Footprint {short_name} is only on PCB ({', '.join(warnings)})")
+                else:
+                    broken_logs.append(f"Footprint {short_name} is only on PCB")
 
         for text in broken_logs:
             log.warning(text)
@@ -208,6 +194,32 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     update_footprint_state(sym_dnp, pcb, set_fp_dnp_state)
     update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_efb_state)
     pro.save()
+
+
+def check_cleanup(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
+    # Count components that need cleanup
+    cleanup_list = find_components_by_attr(pro, is_cleanup)
+    cleanup_count = len(cleanup_list)
+
+    if cleanup_count:
+        log_text = (
+            f"Malformed DNP propert{'ies' if cleanup_count != 1 else 'y'} found in "
+            f"{cleanup_count} schematic component{'s' if cleanup_count != 1 else ''}: "
+            f"{' '.join([comp.properties.ref.value for comp in cleanup_list])}."
+        )
+
+        if args.list_broken:
+            broken_logs.append(log_text)
+        else:
+            log.warning(log_text)
+
+        if args.fix_legacy:
+            cleanup_sch(cleanup_list)
+        else:
+            if args.list_broken:
+                broken_logs.append("Use `kmake dnp --fix-legacy` to fix schematics.")
+            else:
+                log.warning("Use `kmake dnp --fix-legacy` to fix schematics.")
 
 
 def cleanup_sch(malformed_components: list[SymbolSchematic]) -> None:
