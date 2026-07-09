@@ -57,7 +57,18 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="Remove unreferenced lib_symbols, footprints and 3D models.",
     )
-
+    loclib_parser.add_argument(
+        "-d",
+        "--dry",
+        action="store_true",
+        help="Do not link symbols/footprint/3D models to local copy of the library.",
+    )
+    loclib_parser.add_argument(
+        "path",
+        nargs="?",
+        type=str,
+        help="Target path for library export. If not specified, project directory will be used.",
+    )
     loclib_parser.set_defaults(func=run)
 
 
@@ -214,9 +225,9 @@ def group_symbols_by_library_name(pro: KicadProject) -> SymbolsLibs:
     return lib_list
 
 
-def loclib_symbols(pro: KicadProject, args: argparse.Namespace) -> SymbolFile:
-    pro.lib_dir.mkdir(exist_ok=True, parents=True)
-    local_lib_path = pro.lib_dir / (pro.project_name + SymbolFile.fs_ext)
+def get_local_lib(args: argparse.Namespace, local_lib_path: Path) -> SymbolFile:
+    """Initialize or load existing SymbolFile."""
+
     if args.force:
         log.info("Localize symbols in force mode")
         local_lib = SymbolFile(generator="kmake_loclib")
@@ -229,8 +240,15 @@ def loclib_symbols(pro: KicadProject, args: argparse.Namespace) -> SymbolFile:
             log.warning("Local library not found")
             local_lib = SymbolFile(generator="kmake_loclib")
             log.info("Created empty local library")
-
     local_lib.fs_path = local_lib_path
+    return local_lib
+
+
+def loclib_symbols(pro: KicadProject, args: argparse.Namespace, lib_path: Path) -> SymbolFile:
+    lib_path.mkdir(exist_ok=True, parents=True)
+
+    local_lib_path = lib_path / (pro.project_name + SymbolFile.fs_ext)
+    local_lib = get_local_lib(args, local_lib_path)
 
     lib_list = group_symbols_by_library_name(pro)
 
@@ -246,6 +264,7 @@ def loclib_symbols(pro: KicadProject, args: argparse.Namespace) -> SymbolFile:
         log.info("Processing symbols from %s", os.path.basename(used_lib.path))
         remote_lib = SymbolFile.from_file(used_lib.path)
         log.debug("Processing: %s", used_lib.path)
+
         for symbol_name in [s.name for s in used_lib.symbol_list]:
             # Get symbol from remote lib
             symbol = next(
@@ -273,11 +292,12 @@ def loclib_symbols(pro: KicadProject, args: argparse.Namespace) -> SymbolFile:
 
     local_lib.to_file()
     log.debug("Saved to: %s", local_lib_path)
+
     return local_lib
 
 
-def loclib_footprints(pro: KicadProject, args: argparse.Namespace) -> None:
-    pro.fp_lib_dir.mkdir(exist_ok=True, parents=True)
+def loclib_footprints(pro: KicadProject, args: argparse.Namespace, fp_lib_dir: Path) -> None:
+    fp_lib_dir.mkdir(exist_ok=True, parents=True)
 
     library_mapping = get_fp_lib_mapping(pro)
 
@@ -308,7 +328,7 @@ def loclib_footprints(pro: KicadProject, args: argparse.Namespace) -> None:
 
         lib_file_name = footprint.lib_id.name + FootprintFile.fs_ext
         lib_fp_path = Path(remote_lib_path) / lib_file_name
-        local_fp_path = pro.fp_lib_dir / lib_file_name
+        local_fp_path = fp_lib_dir / lib_file_name
         log.debug("Processing: %s from %s", footprint.lib_id.name, footprint.lib_id.library)
         if not lib_fp_path.exists():
             log.error("%s does not exists. Skipping", lib_fp_path)
@@ -330,22 +350,21 @@ def loclib_footprints(pro: KicadProject, args: argparse.Namespace) -> None:
     # process only symbols from local library
 
 
-def loclib_3d_models(pro: KicadProject, args: argparse.Namespace) -> None:
-    pro.model_3d_lib_dir.mkdir(exist_ok=True, parents=True)
+def loclib_3d_models(args: argparse.Namespace, fp_lib_dir: Path, m3d_lib_dir: Path) -> None:
+    m3d_lib_dir.mkdir(exist_ok=True, parents=True)
 
-    local_footprints = os.listdir(pro.fp_lib_dir)
-
+    local_footprints = fp_lib_dir.iterdir()
     model_paths: list[str] = []
 
     for fp_name in local_footprints:
-        fp_path = pro.fp_lib_dir / fp_name
+        fp_path = fp_lib_dir / fp_name
         footprint = FootprintFile.from_file(fp_path)
         for model in footprint.models:
             model_paths.append(os.path.expandvars(model.path))
 
     for model_path in model_paths:
         model_name = os.path.basename(model_path)
-        local_model_path = f"{pro.model_3d_lib_dir}/{model_name}"
+        local_model_path = f"{m3d_lib_dir}/{model_name}"
         if not os.path.exists(model_path):
             log.error("Skipping  :  %s does not exists", model_path)
             continue
@@ -364,14 +383,19 @@ def loclib_3d_models(pro: KicadProject, args: argparse.Namespace) -> None:
         log.debug("Copied    : %s to %s", model_name, local_model_path)
 
 
-def update_links(pro: KicadProject, local_lib: SymbolFile) -> None:
+def update_links(
+    pro: KicadProject,
+    local_lib: SymbolFile,
+    fp_lib_dir: Path,
+    m3d_lib_dir: Path,
+) -> None:
     local_symbols: list[str] = []
 
     for symbol in local_lib.symbols:
         local_symbols.append(symbol.lib_id.name)
 
-    local_footprints = os.listdir(pro.fp_lib_dir)
-    local_3d_models = os.listdir(pro.model_3d_lib_dir)
+    local_footprints = os.listdir(fp_lib_dir)
+    local_3d_models = os.listdir(m3d_lib_dir)
     local_footprint_names = [os.path.splitext(fp_name)[0] for fp_name in local_footprints]
 
     # Patch paths in schematic symbols
@@ -433,7 +457,7 @@ def update_links(pro: KicadProject, local_lib: SymbolFile) -> None:
     log.info("Patching 3d model path local footprints")
     for fp_name in local_footprints:
         log.debug("Patching 3d model path in: %s", fp_name)
-        fp_path = f"{pro.fp_lib_dir}/{fp_name}"
+        fp_path = f"{fp_lib_dir}/{fp_name}"
         log.info(f"Loading: {fp_path}")
         footprint = FootprintFile.from_file(fp_path)
         for idx, _ in enumerate(footprint.models):
@@ -484,14 +508,27 @@ def loclib_project(pro: KicadProject, args: argparse.Namespace) -> None:
         return
 
     pro.load_kicad_environ_vars()
-    kiprjmod_lib = loclib_symbols(pro, args)
+
+    lib_path = Path(args.path).resolve() if args.path else pro.lib_dir
+    fp_lib_dir = lib_path / pro.fp_lib_dir.name
+    m3d_lib_dir = lib_path / pro.model_3d_lib_dir.name
+    m3d_lib_dir.mkdir(exist_ok=True, parents=True)
+
+    kiprjmod_lib = loclib_symbols(pro, args, lib_path)
 
     # Dump symbols and footprints to library in project folder
-    loclib_footprints(pro, args)
-    loclib_3d_models(pro, args)
+    loclib_footprints(pro, args, fp_lib_dir)
+    loclib_3d_models(args, fp_lib_dir, m3d_lib_dir)
 
     # Update symbol/footprint library links
-    update_links(pro, kiprjmod_lib)
+    if args.dry:
+        return
+
+    if args.path:
+        log.warning("Custom path argument provided, library linking not yet supported.")
+        return
+
+    update_links(pro, kiprjmod_lib, fp_lib_dir, m3d_lib_dir)
 
     # Generate/extend sym-lib-table
     kiprjmod_sym_lib_path = f"${{KIPRJMOD}}/{pro.relative_lib_path}/{pro.project_name}{SymbolFile.fs_ext}"
