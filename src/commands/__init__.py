@@ -4,6 +4,7 @@ from . import (
     auxorigin,
     bom,
     clean,
+    metadata,
     dnp,
     gerbers,
     get_ignore,

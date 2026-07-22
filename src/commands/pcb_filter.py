@@ -521,7 +521,7 @@ def get_outline_bbox(board: Board) -> list[BBoxPoint]:
     """Returns board outline bbox coordinates together with ranges where board touches bbox"""
 
     pts: list[Position] = []
-    (minx, maxx, miny, maxy) = (BBoxPoint(inf), BBoxPoint(-inf), BBoxPoint(inf), BBoxPoint(-inf))
+    minx, maxx, miny, maxy = (BBoxPoint(inf), BBoxPoint(-inf), BBoxPoint(inf), BBoxPoint(-inf))
     pts.extend(
         BBox.extrema_from_shapes(
             g for g in board.graphic_items if isinstance(g, GrShapePCB) and g.layer == Layer.EDGE_CUTS
@@ -549,7 +549,7 @@ def remove_main_dimensions(board: Board) -> list[Dimension]:
     vertical = []
     horizontal = []
     rest = []
-    (maxlen_x, maxlen_y) = (0, 0)
+    maxlen_x, maxlen_y = (0, 0)
     # remove largest dimensions
     for d in board.dimensions:
         len_x = abs(d.pts[0].x - d.pts[1].x)

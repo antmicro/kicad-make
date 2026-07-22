@@ -284,7 +284,7 @@ def globlib_footprints(pro: KicadProject, args: argparse.Namespace) -> None:
                 ref = schematic_symbol.properties.ref.value
                 log.debug("Processing:  %s", ref)
                 for fp in pcb.footprints:
-                    (found, changed) = update_fp_props(schematic_symbol, ref, fp, args.update_properties)
+                    found, changed = update_fp_props(schematic_symbol, ref, fp, args.update_properties)
                     if changed:
                         changes += 1
                     if found:
