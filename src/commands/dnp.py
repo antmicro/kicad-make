@@ -72,7 +72,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
 
     # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = find_components_by_attr(pro, is_efb)
+    exclude_from_bom_components = find_components_by_attr(pro, not_in_bom)
     log.debug(
         f"Found {len(exclude_from_bom_components)} schematic component"
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
@@ -138,7 +138,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
         log.warning("No PCB file in project!")
         sys.exit(0)
     fp_dnp = find_footprints_by_attr(pcb, "dnp")
-    fp_efb = find_footprints_by_attr(pcb, "exclude_from_bom")
+    fp_not_in_bom = find_footprints_by_attr(pcb, "exclude_from_bom")
 
     if args.list_broken:
         for sym in sym_dnp:
@@ -149,9 +149,9 @@ def run(pro: Project, args: argparse.Namespace) -> None:
                 broken_logs.append(f"Component {fp_ref} marked as DNP only in PCB")
 
         for sym in sym_exclude_from_bom_components:
-            if sym not in fp_efb:
+            if sym not in fp_not_in_bom:
                 broken_logs.append(f"Component {sym} marked as Exclude from bill of materials only in schematics")
-        for fp_ref in fp_efb:
+        for fp_ref in fp_not_in_bom:
             if fp_ref not in sym_exclude_from_bom_components:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
@@ -192,7 +192,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
         cleanup_pcb(pcb)
 
     update_footprint_state(sym_dnp, pcb, set_fp_dnp_state)
-    update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_efb_state)
+    update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_not_in_bom_state)
     pro.save()
 
 
@@ -260,7 +260,7 @@ def is_dnp(component: SymbolSchematic) -> bool:
 
 
 # Checks whether component is Excluded from BOM based on attribute
-def is_efb(component: SymbolSchematic) -> bool:
+def not_in_bom(component: SymbolSchematic) -> bool:
     if not component.in_bom:
         return True
     return False
@@ -292,7 +292,7 @@ def set_fp_dnp_state(footprint: Footprint, state: bool) -> None:
         log.debug(f"Setting {footprint.properties.ref.value} DNP to: {state}")
 
 
-def set_fp_efb_state(footprint: Footprint, state: bool) -> None:
+def set_fp_not_in_bom_state(footprint: Footprint, state: bool) -> None:
     if not footprint.attributes.board_only and footprint.attributes.exclude_from_bom != state:
         footprint.attributes.exclude_from_bom = state
         log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {state}")
