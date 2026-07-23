@@ -71,7 +71,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
 
     # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = find_components_by_attr(pro, not_in_bom)
+    exclude_from_bom_components = find_components_by_attr(pro, is_not_in_bom)
     log.debug(
         f"Found {len(exclude_from_bom_components)} schematic component"
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
@@ -79,7 +79,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
     # Get symbol references from schematics
     sym_dnp = []
-    sym_exclude_from_bom_components = []
+    sym_not_in_bom_references = []
 
     log.debug("Collecting all symbol references in schematics.")
     for sym in dnp_components:
@@ -109,13 +109,13 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug(f"DNP references from schematic: {' '.join(sorted(sym_dnp))}")
 
     for sym in exclude_from_bom_components:
-        sym_exclude_from_bom_components.append(sym.properties.ref.value)
+        sym_not_in_bom_references.append(sym.properties.ref.value)
         for project_instances in sym.instances:
             if project_instances.project_name != pro.project_name:
                 continue
             for instance in project_instances.instances:
-                if instance.reference not in sym_exclude_from_bom_components:
-                    sym_exclude_from_bom_components.append(instance.reference)
+                if instance.reference not in sym_not_in_bom_references:
+                    sym_not_in_bom_references.append(instance.reference)
 
     # resolve sheet level exclude from BOM components
     for schematic in pro.sch:
@@ -126,11 +126,11 @@ def run(pro: Project, args: argparse.Namespace) -> None:
                 for instance in project_instances.instances:
                     if instance.reference.startswith("#"):
                         continue
-                    if instance.reference not in sym_exclude_from_bom_components and any(
+                    if instance.reference not in sym_not_in_bom_references and any(
                         [uid in instance.path.segments and not prop.in_bom for uid, prop in sheet_prop.items()]
                     ):
-                        sym_exclude_from_bom_components.append(instance.reference)
-    log.debug(f"Exclude from bom references from schematic: {' '.join(sorted(sym_exclude_from_bom_components))}")
+                        sym_not_in_bom_references.append(instance.reference)
+    log.debug(f"Exclude from bom references from schematic: {' '.join(sorted(sym_not_in_bom_references))}")
 
     pcb = pro.pcb_root
     if not pcb:
@@ -147,11 +147,11 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_dnp:
                 broken_logs.append(f"Component {fp_ref} marked as DNP only in PCB")
 
-        for sym in sym_exclude_from_bom_components:
+        for sym in sym_not_in_bom_references:
             if sym not in fp_not_in_bom:
                 broken_logs.append(f"Component {sym} marked as Exclude from bill of materials only in schematics")
         for fp_ref in fp_not_in_bom:
-            if fp_ref not in sym_exclude_from_bom_components:
+            if fp_ref not in sym_not_in_bom_references:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
         sch_components = find_components_by_attr(pro, lambda _: True)
@@ -191,7 +191,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
         cleanup_pcb_legacy_dnp(pcb)
 
     update_footprints_state(sym_dnp, pcb, "dnp")
-    update_footprints_state(sym_exclude_from_bom_components, pcb, "exclude_from_bom")
+    update_footprints_state(sym_not_in_bom_references, pcb, "exclude_from_bom")
     pro.save()
 
 
@@ -253,12 +253,10 @@ def is_legacy_dnp(component: SymbolSchematic) -> bool:
 
 def is_dnp(component: SymbolSchematic) -> bool:
     """Check whether component is DNP based on DNP property and attribute"""
-    if component.dnp or component.properties.get_value("DNP") not in [None, "", "~"]:
-        return True
-    return False
+    return component.dnp or component.properties.get_value("DNP") not in [None, "", "~"]
 
 
-def not_in_bom(component: SymbolSchematic) -> bool:
+def is_not_in_bom(component: SymbolSchematic) -> bool:
     """Check whether component is Excluded from BOM based on attribute"""
     return not component.in_bom
 
