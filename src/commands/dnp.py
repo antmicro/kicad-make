@@ -65,7 +65,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
     broken_logs: list[str] = []
 
-    check_cleanup(pro, args, broken_logs)
+    handle_legacy_dnp(pro, args, broken_logs)
 
     # Get all components that are marked DNP
     dnp_components = find_components_by_attr(pro, is_dnp)
@@ -166,8 +166,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp.properties.ref.value not in ref_values:
                 warnings = []
 
-                if fp.attributes.board_only:
-                    warnings.append("marked as 'Only on PCB'")
+                if not fp.attributes.board_only:
+                    warnings.append("not marked as 'Not in schematic'")
                 if fp.properties.get("DNP"):
                     warnings.append("has the 'DNP' property set")
                 if fp.attributes.exclude_from_bom:
@@ -196,7 +196,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     pro.save()
 
 
-def check_cleanup(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
+def handle_legacy_dnp(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
     """Count components that have legacy dnp propety set"""
     cleanup_list = find_components_by_attr(pro, is_legacy_dnp)
     cleanup_count = len(cleanup_list)
@@ -261,9 +261,7 @@ def is_dnp(component: SymbolSchematic) -> bool:
 
 def not_in_bom(component: SymbolSchematic) -> bool:
     """Check whether component is Excluded from BOM based on attribute"""
-    if not component.in_bom:
-        return True
-    return False
+    return not component.in_bom
 
 
 def find_components_by_attr(pro: Project, condition: Callable) -> list[SymbolSchematic]:
