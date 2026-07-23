@@ -189,7 +189,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     # Update PCB footprints
     log.debug("Updating PCB")
     if args.fix_legacy:
-        cleanup_pcb(pcb)
+        cleanup_pcb_legacy_dnp(pcb)
 
     update_footprint_state(sym_dnp, pcb, set_fp_dnp_state)
     update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_not_in_bom_state)
@@ -197,8 +197,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
 
 def check_cleanup(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
-    # Count components that need cleanup
-    cleanup_list = find_components_by_attr(pro, is_cleanup)
+    """Count components that have legacy dnp propety set"""
+    cleanup_list = find_components_by_attr(pro, is_legacy_dnp)
     cleanup_count = len(cleanup_list)
 
     if cleanup_count:
@@ -214,7 +214,7 @@ def check_cleanup(pro: Project, args: argparse.Namespace, broken_logs: list[str]
             log.warning(log_text)
 
         if args.fix_legacy:
-            cleanup_sch(cleanup_list)
+            cleanup_sch_legacy_dnp(cleanup_list)
         else:
             if args.list_broken:
                 broken_logs.append("Use `kmake dnp --fix-legacy` to fix schematics.")
@@ -222,23 +222,23 @@ def check_cleanup(pro: Project, args: argparse.Namespace, broken_logs: list[str]
                 log.warning("Use `kmake dnp --fix-legacy` to fix schematics.")
 
 
-def cleanup_sch(malformed_components: list[SymbolSchematic]) -> None:
-    # Cleanup components
+def cleanup_sch_legacy_dnp(malformed_components: list[SymbolSchematic]) -> None:
+    """Cleanup legacy properties"""
     log.info(f"Fixing legacy schematic component{'s' if len(malformed_components) != 1 else ''}")
     for component in malformed_components:
         clean_up_component(component)
 
 
-# Remove from PCB footprints additional properties doubling checkboxes functionality
-def cleanup_pcb(pcb: Board) -> None:
+def cleanup_pcb_legacy_dnp(pcb: Board) -> None:
+    """Remove from PCB footprints additional properties doubling checkboxes functionality"""
     log.info("Fixing legacy PCB components")
     for fp in pcb.footprints:
         for prop in ["DNP", "dnp"]:
             fp.properties.pop(prop)
 
 
-# Cleans up component - sets DNP attribute and removes legacy DNP property
 def clean_up_component(component: SymbolSchematic) -> None:
+    """Set DNP attribute and remove legacy DNP property"""
     dnp_field = component.properties.pop("DNP")
     if dnp_field is None:
         return
@@ -246,21 +246,21 @@ def clean_up_component(component: SymbolSchematic) -> None:
         component.dnp = True
 
 
-def is_cleanup(component: SymbolSchematic) -> bool:
+def is_legacy_dnp(component: SymbolSchematic) -> bool:
     if component.properties.get("DNP") is not None:
         return True
     return False
 
 
-# Checks whether component is DNP based on DNP property and attribute
 def is_dnp(component: SymbolSchematic) -> bool:
+    """Check whether component is DNP based on DNP property and attribute"""
     if component.dnp or component.properties.get_value("DNP") not in [None, "", "~"]:
         return True
     return False
 
 
-# Checks whether component is Excluded from BOM based on attribute
 def not_in_bom(component: SymbolSchematic) -> bool:
+    """Check whether component is Excluded from BOM based on attribute"""
     if not component.in_bom:
         return True
     return False
