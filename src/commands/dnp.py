@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from collections.abc import Callable
 
 from askiff import Board, Project, Schematic
-from askiff.footprint import Footprint
 from askiff.symbol import SymbolSchematic
 
 log = logging.getLogger(__name__)
@@ -191,8 +190,8 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     if args.fix_legacy:
         cleanup_pcb_legacy_dnp(pcb)
 
-    update_footprint_state(sym_dnp, pcb, set_fp_dnp_state)
-    update_footprint_state(sym_exclude_from_bom_components, pcb, set_fp_not_in_bom_state)
+    update_footprints_state(sym_dnp, pcb, "dnp")
+    update_footprints_state(sym_exclude_from_bom_components, pcb, "exclude_from_bom")
     pro.save()
 
 
@@ -279,18 +278,14 @@ def find_footprints_by_attr(board: Board, attribute: str) -> list[str]:
     return footprints
 
 
-def update_footprint_state(references: list[str], board: Board, set_state: Callable) -> None:
+def update_footprints_state(references: list[str], board: Board, attr: str) -> None:
     for footprint in board.footprints:
-        set_state(footprint, footprint.properties.ref.value in references)
+        if footprint.attributes.board_only:
+            continue
 
+        ref = footprint.properties.ref.value
+        state = ref in references
 
-def set_fp_dnp_state(footprint: Footprint, state: bool) -> None:
-    if not footprint.attributes.board_only and footprint.attributes.dnp != state:
-        footprint.attributes.dnp = state
-        log.debug(f"Setting {footprint.properties.ref.value} DNP to: {state}")
-
-
-def set_fp_not_in_bom_state(footprint: Footprint, state: bool) -> None:
-    if not footprint.attributes.board_only and footprint.attributes.exclude_from_bom != state:
-        footprint.attributes.exclude_from_bom = state
-        log.debug(f"Setting {footprint.properties.ref.value} Exclude from BOM to: {state}")
+        if getattr(footprint.attributes, attr) != state:
+            setattr(footprint.attributes, attr, state)
+            log.debug(f"Setting {ref} `{attr}` to: {state}")
