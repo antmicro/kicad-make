@@ -127,15 +127,26 @@ def check_date(pro: Project) -> None:
     repo = Repo(pro.fs_path)
     design_files = [f.fs_path.relative_to(pro.fs_path) for f in (*pro.sch, *pro.pcb) if f.fs_path is not None]
     staged_files = [item.a_path for item in repo.index.diff("HEAD")]
-    if any(str(file).endswith(".kicad_pcb") or str(file).endswith(".kicad_sch") for file in staged_files):
+    unstaged_files = [item.a_path for item in repo.index.diff(None)]
+    if any(
+        str(file).endswith(".kicad_pcb") or str(file).endswith(".kicad_sch")
+        for file in staged_files + unstaged_files + repo.untracked_files
+    ):
         expected_date = datetime.datetime.now().date()
     else:
         latest_commit = next(repo.iter_commits(paths=design_files, max_count=1))
         expected_date = latest_commit.committed_datetime.date()
-    if expected_date != get_titleblock_date(pro):
-        log.error("Title block date is incorrect.")
+    detected_date = get_titleblock_date(pro)
+    if expected_date != detected_date:
+        log.error(
+            (
+                f"Title block date is incorrect.\n"
+                f"Expected: {expected_date.isoformat()}\n"
+                f"Detected: {detected_date.isoformat()}"
+            )
+        )
         exit(1)
-    log.info("Title block date is correct.")
+    log.info(f"Title block date is correct.\nDetected date: {detected_date.isoformat()}")
 
 
 def get_sha(pro: Project) -> str:
