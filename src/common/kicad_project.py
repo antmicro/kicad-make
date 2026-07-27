@@ -10,6 +10,7 @@ from askiff import Project
 from platformdirs import PlatformDirs
 
 from .kmake_helper import get_kicad_cli_command
+from askiff.symbol import SymbolSchematic
 
 log = logging.getLogger(__name__)
 
@@ -76,3 +77,9 @@ class KicadProject(Project):
         os.environ.setdefault(self.env_var_name_sym_lib, "/usr/share/kicad/symbols")
         os.environ.setdefault(self.env_var_name_fp_lib, "/usr/share/kicad/footprints")
         os.environ["KIPRJMOD"] = os.path.abspath(".")
+
+    def get_all_sym(self) -> list[SymbolSchematic]:
+        symbols = []
+        for schematic in self.sch:
+            symbols.extend(schematic.symbols)
+        return symbols
