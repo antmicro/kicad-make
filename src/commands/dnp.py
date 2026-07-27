@@ -103,8 +103,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_not_in_bom:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
-        sch_components = pro.get_all_sym()
-        ref_values = [comp.properties.ref.value for comp in sch_components]
+        ref_values = pro.get_all_ref()
 
         for fp in pcb.footprints:
             value_prop = fp.properties.get("Value")

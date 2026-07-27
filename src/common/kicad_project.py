@@ -83,3 +83,19 @@ class KicadProject(Project):
         for schematic in self.sch:
             symbols.extend(schematic.symbols)
         return symbols
+
+    def get_all_ref(self) -> list[SymbolSchematic]:
+        references: list[str] = []
+
+        for sym in self.get_all_sym():
+            references.append(sym.properties.ref.value)
+
+            for project_instances in sym.instances:
+                if project_instances.project_name != self.project_name:
+                    continue
+
+                for instance in project_instances.instances:
+                    if not instance.reference.startswith("#"):
+                        references.append(instance.reference)
+
+        return references
