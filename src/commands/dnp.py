@@ -4,7 +4,6 @@ import logging
 import re
 import sys
 from dataclasses import dataclass
-from collections.abc import Callable
 
 from askiff import Board, Project, Schematic
 from askiff.symbol import SymbolSchematic
@@ -58,6 +57,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run(pro: Project, args: argparse.Namespace) -> None:
+
     # Read in all schematic files
     if args.list_broken and args.fix_legacy:
         raise RuntimeError("Only one of [`--list-broken`, `--fix-legacy`] can be specified")
@@ -67,11 +67,11 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     handle_legacy_dnp(pro, args, broken_logs)
 
     # Get all components that are marked DNP
-    dnp_components = find_components_by_attr(pro, is_dnp)
+    dnp_components = list(filter(is_dnp, pro.get_all_sym()))
     log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
 
     # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = find_components_by_attr(pro, is_not_in_bom)
+    exclude_from_bom_components = list(filter(is_not_in_bom, pro.get_all_sym()))
     log.debug(
         f"Found {len(exclude_from_bom_components)} schematic component"
         "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
@@ -154,7 +154,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_not_in_bom_references:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
-        sch_components = find_components_by_attr(pro, lambda _: True)
+        sch_components = pro.get_all_sym()
         ref_values = [comp.properties.ref.value for comp in sch_components]
 
         for fp in pcb.footprints:
@@ -197,7 +197,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
 def handle_legacy_dnp(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
     """Count components that have legacy dnp propety set"""
-    cleanup_list = find_components_by_attr(pro, is_legacy_dnp)
+    cleanup_list = list(filter(is_legacy_dnp, pro.get_all_sym()))
     cleanup_count = len(cleanup_list)
 
     if cleanup_count:
@@ -259,13 +259,6 @@ def is_dnp(component: SymbolSchematic) -> bool:
 def is_not_in_bom(component: SymbolSchematic) -> bool:
     """Check whether component is Excluded from BOM based on attribute"""
     return not component.in_bom
-
-
-def find_components_by_attr(pro: Project, condition: Callable) -> list[SymbolSchematic]:
-    symbols = []
-    for schematic in pro.sch:
-        symbols.extend([symbol for symbol in schematic.symbols if condition(symbol)])
-    return symbols
 
 
 def find_footprints_by_attr(board: Board, attribute: str) -> list[str]:
