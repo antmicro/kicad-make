@@ -4,6 +4,7 @@ import logging
 import re
 import sys
 from dataclasses import dataclass
+from collections.abc import Callable
 
 from askiff import Board, Project, Schematic
 from askiff.symbol import SymbolSchematic
@@ -66,71 +67,19 @@ def run(pro: Project, args: argparse.Namespace) -> None:
 
     handle_legacy_dnp(pro, args, broken_logs)
 
-    # Get all components that are marked DNP
-    dnp_components = list(filter(is_dnp, pro.get_all_sym()))
-    log.debug(f"Found {len(dnp_components)} schematic component{'s' if len(dnp_components) != 1 else ''} marked DNP")
-
-    # Get all components that are marked Exclude from bill of materials
-    exclude_from_bom_components = list(filter(is_not_in_bom, pro.get_all_sym()))
-    log.debug(
-        f"Found {len(exclude_from_bom_components)} schematic component"
-        "{'s' if len(exclude_from_bom_components) != 1 else ''} marked Exclude from BOM"
-    )
-
     # Get symbol references from schematics
-    sym_dnp = []
-    sym_not_in_bom_references = []
-
-    log.debug("Collecting all symbol references in schematics.")
-    for sym in dnp_components:
-        sym_dnp.append(sym.properties.ref.value)
-
-        for project_instances in sym.instances:
-            if project_instances.project_name != pro.project_name:
-                continue
-            for instance in project_instances.instances:
-                if instance.reference not in sym_dnp:
-                    sym_dnp.append(instance.reference)
-
-    sheet_prop = get_sch_prop(pro.sch)
-    # resolve sheet level dnp
-    for schematic in pro.sch:
-        for symbol in schematic.symbols:
-            for project_instances in symbol.instances:
-                if project_instances.project_name != pro.project_name:
-                    continue
-                for instance in project_instances.instances:
-                    if instance.reference.startswith("#"):
-                        continue
-                    if instance.reference not in sym_dnp and any(
-                        [uid in instance.path.segments and prop.dnp for uid, prop in sheet_prop.items()]
-                    ):
-                        sym_dnp.append(instance.reference)
-    log.debug(f"DNP references from schematic: {' '.join(sorted(sym_dnp))}")
-
-    for sym in exclude_from_bom_components:
-        sym_not_in_bom_references.append(sym.properties.ref.value)
-        for project_instances in sym.instances:
-            if project_instances.project_name != pro.project_name:
-                continue
-            for instance in project_instances.instances:
-                if instance.reference not in sym_not_in_bom_references:
-                    sym_not_in_bom_references.append(instance.reference)
-
-    # resolve sheet level exclude from BOM components
-    for schematic in pro.sch:
-        for symbol in schematic.symbols:
-            for project_instances in symbol.instances:
-                if project_instances.project_name != pro.project_name:
-                    continue
-                for instance in project_instances.instances:
-                    if instance.reference.startswith("#"):
-                        continue
-                    if instance.reference not in sym_not_in_bom_references and any(
-                        [uid in instance.path.segments and not prop.in_bom for uid, prop in sheet_prop.items()]
-                    ):
-                        sym_not_in_bom_references.append(instance.reference)
-    log.debug(f"Exclude from bom references from schematic: {' '.join(sorted(sym_not_in_bom_references))}")
+    sym_dnp = find_components_by_attr(
+        pro,
+        component_filter=is_dnp,
+        sheet_filter=lambda prop: prop.dnp,
+        label="DNP",
+    )
+    sym_not_in_bom = find_components_by_attr(
+        pro,
+        component_filter=is_not_in_bom,
+        sheet_filter=lambda prop: not prop.in_bom,
+        label="Exclude from BOM",
+    )
 
     pcb = pro.pcb_root
     if not pcb:
@@ -147,11 +96,11 @@ def run(pro: Project, args: argparse.Namespace) -> None:
             if fp_ref not in sym_dnp:
                 broken_logs.append(f"Component {fp_ref} marked as DNP only in PCB")
 
-        for sym in sym_not_in_bom_references:
+        for sym in sym_not_in_bom:
             if sym not in fp_not_in_bom:
                 broken_logs.append(f"Component {sym} marked as Exclude from bill of materials only in schematics")
         for fp_ref in fp_not_in_bom:
-            if fp_ref not in sym_not_in_bom_references:
+            if fp_ref not in sym_not_in_bom:
                 broken_logs.append(f"Component {fp_ref} marked as Exclude from bill of materials only in PCB")
 
         sch_components = pro.get_all_sym()
@@ -191,7 +140,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
         cleanup_pcb_legacy_dnp(pcb)
 
     update_footprints_state(sym_dnp, pcb, "dnp")
-    update_footprints_state(sym_not_in_bom_references, pcb, "exclude_from_bom")
+    update_footprints_state(sym_not_in_bom, pcb, "exclude_from_bom")
     pro.save()
 
 
@@ -249,6 +198,48 @@ def is_legacy_dnp(component: SymbolSchematic) -> bool:
     if component.properties.get("DNP") is not None:
         return True
     return False
+
+
+def find_components_by_attr(
+    pro: Project,
+    component_filter: Callable[[SymbolSchematic], bool],
+    sheet_filter: Callable,
+    label: str,
+) -> list[str]:
+
+    filtered_components = list(filter(component_filter, pro.get_all_sym()))
+    log.debug(
+        f"Found {len(filtered_components)} component{'s' if len(filtered_components) != 1 else ''} marked {label}"
+    )
+
+    references: list[str] = []
+
+    for sym in filtered_components:
+        references.append(sym.properties.ref.value)
+
+        for project_instances in sym.instances:
+            if project_instances.project_name != pro.project_name:
+                continue
+            for instance in project_instances.instances:
+                if instance.reference not in references:
+                    references.append(instance.reference)
+
+    sheet_prop = get_sch_prop(pro.sch)
+    sch_components = pro.get_all_sym()
+    for sym in sch_components:
+        for project_instances in sym.instances:
+            if project_instances.project_name != pro.project_name:
+                continue
+            for instance in project_instances.instances:
+                if instance.reference.startswith("#"):
+                    continue
+                if instance.reference not in references and any(
+                    [uid in instance.path.segments and sheet_filter(prop) for uid, prop in sheet_prop.items()]
+                ):
+                    references.append(instance.reference)
+
+    log.debug(f"{label} references from schematic: {' '.join(sorted(references))}")
+    return references
 
 
 def is_dnp(component: SymbolSchematic) -> bool:
