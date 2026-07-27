@@ -36,10 +36,10 @@ def _get_output_paths(pro: KicadProject, check_type: str, output_format: str) ->
 
 
 def _add_erc_drc_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--all", action="store_true", help="Include errors, warnings and exclusions")
-    p.add_argument("--errors", help="Include errors", action="store_true", default=False)
-    p.add_argument("--warnings", help="Include warnings", action="store_true", default=False)
-    p.add_argument("--exclusions", action="store_true", help="Include exclusions", default=False)
+    p.add_argument("--all", action="store_true", help="Report errors, warnings and exclusions violations")
+    p.add_argument("--errors", help="Report errors level violations", action="store_true", default=False)
+    p.add_argument("--warnings", help="Report warnings level violations", action="store_true", default=False)
+    p.add_argument("--exclusions", action="store_true", help="Report exclusions level violations", default=False)
     p.add_argument("--format", help="Select output format", choices=["report", "json"], default="report")
     p.add_argument("--units", help="Select report units", choices=["mm", "in", "mils"], default="mm")
 
