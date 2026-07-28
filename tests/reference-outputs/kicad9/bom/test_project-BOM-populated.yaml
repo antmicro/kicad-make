@@ -1,5 +1,6 @@
 items:
--   designators:
+-   datasheet: '~'
+    designators:
     - C1
     - C2
     - C3
@@ -27,11 +28,13 @@ items:
     - C38
     - C39
     - C40
+    footprint: C_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 27
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - C15
     - C17
     - C19
@@ -45,81 +48,104 @@ items:
     - C33
     - C35
     - C37
+    footprint: C_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 13
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - D1
     - D2
+    footprint: LED_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 2
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - FB1
     - FB2
+    footprint: L_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 2
     type: PCBComponent
--   designators:
+-   datasheet: https://en.wikipedia.org/wiki/HDMI
+    designators:
     - J1
+    footprint: HDMI_A_Amphenol_10029449-x01xLF_Horizontal
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - J2
+    footprint: JST_XH_B2B-XH-AM_1x02_P2.50mm_Vertical
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - J3
+    footprint: BarrelJack_CUI_PJ-063AH_Horizontal
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - J4
+    footprint: PinHeader_1x35_P1.00mm_Vertical_SMD_Pin1Left
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - R4
+    footprint: R_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - R5
     - R8
     - R12
+    footprint: R_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 3
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - R6
     - R7
     - R10
+    footprint: R_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 3
     type: PCBComponent
--   designators:
+-   datasheet: '~'
+    designators:
     - R13
     - R14
     - R15
     - R16
+    footprint: R_0402_1005Metric
     manufacturer: ''
     mpn: ''
     qty_single: 4
     type: PCBComponent
--   designators:
+-   datasheet: https://abracon.com/Oscillators/ASDMB.pdf
+    designators:
     - U1
+    footprint: Oscillator_SMD_Abracon_ASDMB-4Pin_2.5x2.0mm
     manufacturer: ''
     mpn: ASDMB-28.6363MHz-XY
     qty_single: 1
@@ -127,26 +153,34 @@ items:
 -   counterparts:
         u2-alt1-mfr|u2-alt1-mpn:
             desc: U2 descr
+    datasheet: https://www.analog.com/media/en/technical-documentation/data-sheets/adv7611.pdf
     designators:
     - U2
+    footprint: LQFP-64-1EP_10x10mm_P0.5mm_EP5x5mm    
     manufacturer: U2-test-Manufacturer
     mpn: U2-test-MPN
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: http://www.ti.com/lit/ds/symlink/lm3880.pdf
+    designators:
     - U3
+    footprint: SOT-23-6
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: https://www.diodes.com/assets/Datasheets/AP2112.pdf
+    designators:
     - U4
+    footprint: SOT-23-5
     manufacturer: ''
     mpn: ''
     qty_single: 1
     type: PCBComponent
--   designators:
+-   datasheet: https://www.richtek.com/assets/product_file/RT9742/DS9742-10.pdf
+    designators:
     - U6
+    footprint: SOT-23-5
     manufacturer: ''
     mpn: ''
     qty_single: 1

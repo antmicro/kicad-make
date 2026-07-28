@@ -35,6 +35,7 @@ class ComponentGroup:
     manufacturer: str
     description: str
     footprint: str
+    datasheet: str
     dnp: bool
 
     def quantity(self) -> int:
@@ -59,6 +60,7 @@ class ComponentGroup:
             manufacturer=c.getField("Manufacturer"),
             description=c.getDescription(),
             footprint=footprint,
+            datasheet=c.getDatasheet(),
             dnp=dnp,
         )
 
@@ -254,6 +256,8 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
             "manufacturer": component.manufacturer,
             "mpn": component.mpn,
             "designators": component.refs,
+            "datasheet": component.datasheet,
+            "footprint": component.footprint,
         }
         items.append(item_entry)
     hw_project_path = pro.fs_path / "hwproject.yaml"
