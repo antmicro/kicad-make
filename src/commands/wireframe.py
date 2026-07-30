@@ -174,9 +174,13 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run(pro: KicadProject, args: argparse.Namespace) -> None:
-    if args.input is None and pro.pcb_root:
-        args.input = pro.pcb_root.fs_path
-    if not args.input or not Path(args.input).exists():
+    if args.input is None:
+        if pro.pcb_root:
+            args.input = pro.pcb_root.fs_path
+    else:
+        args.input = Path(args.input)
+
+    if not args.input or not args.input.exists():
         log.error("PCB file was not detected or does not exists")
         return
 
@@ -185,7 +189,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
 
     if args.reset:
         log.info("Loading PCB")
-        board = Board.from_file(Path(args.input))
+        board = Board.from_file(args.input)
         log.info("Reseting wireframes layer")
 
         for footprint in board.footprints:
@@ -206,7 +210,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
             break
     else:
         preset = (
-            args.input.removesuffix(".kicad_pcb") + "_wireframe",
+            args.input.stem + "_wireframe",
             dict(allowed_layers="User.9,Edge.Cuts"),
             ["top", "bottom"],
             ["User.9,Edge.Cuts"],
@@ -256,7 +260,7 @@ def generate_wireframe(
             oname_side = f"{oname}_{side}" if side != "" else oname
 
             filter_args["outfile"] = fp.name
-            filter_args["infile"] = args.input
+            filter_args["infile"] = str(args.input)
             filter_args["side"] = side
 
             log.info("Run PCB filter")
