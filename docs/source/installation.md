@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Kmake is designed to work with `KiCad 9.x`.
+Kmake is designed to work with `KiCad 10.x`.
 Kmake requires: `python3` installed.
 
 ## Installation (Debian)
