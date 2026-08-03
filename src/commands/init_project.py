@@ -147,7 +147,7 @@ def create_empty_sch(pro: Project) -> None:
     """
     if not pro.sch_root:
         log.info("Creating SCH file")
-        sch = Schematic(version=Version.K9.sch)
+        sch = Schematic(version=Version.K10.sch)
         sch.fs_path = pro.kicad_pro_path.with_suffix(Schematic.fs_ext)
         pro.sch_root = sch
         pro.sch = [sch]
@@ -162,7 +162,7 @@ def create_empty_pcb(pro: Project) -> None:
     """
     if not pro.pcb_root:
         log.info("Creating PCB file")
-        board = Board(version=Version.K9.pcb)
+        board = Board(version=Version.K10.pcb)
         board.fs_path = pro.kicad_pro_path.with_suffix(Board.fs_ext)
         pro.pcb_root = board
         pro.pcb = [board]
