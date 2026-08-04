@@ -11,6 +11,8 @@ from common.kmake_helper import run_kicad_cli
 
 import kmake
 
+KICAD_VERSION = "10"
+
 
 class KicadProject(_KicadProject):
     def __init__(self, **kwargs) -> None:  # type: ignore

@@ -8,15 +8,17 @@ from pathlib import Path
 
 from askiff import Board, Schematic
 from askiff.common import PaperSize, TitleBlock
-from kmake_test_common import KicadProject, KmakeTestCase
+from kmake_test_common import KicadProject, KmakeTestCase, KICAD_VERSION
 
 
 class InitProjectTest(KmakeTestCase, unittest.TestCase):
-    def __init__(self, method_name: str = "runTest", kicad_version: str = "10") -> None:
+    def __init__(self, method_name: str = "runTest") -> None:
         self.TARGET = Path(tempfile.mkdtemp())
         KmakeTestCase.__init__(self, "init-project")
         self.target_dir = self.TARGET
-        self.kicad_version = kicad_version
+        self.kicad_version = KICAD_VERSION
+        # It is necessary to skip tearDown when testing flags which will not create any files
+        self.skip_tearDown = False
         unittest.TestCase.__init__(self, method_name)
 
     def setUp(self) -> None:
@@ -25,12 +27,14 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
         self.kpro = KicadProject()
 
     def tearDown(self) -> None:
-        self.kpro = KicadProject()
-        self.check_if_pcb_sch_opens()
-        """Remove tmp directory after test"""
-        if self.TARGET.exists():
-            shutil.rmtree(self.TARGET)
-        # super().tearDown() omitted intentionally
+        if not self.skip_tearDown:
+            self.kpro = KicadProject()
+            self.check_if_pcb_sch_opens()
+            """Remove tmp directory after test"""
+            if self.TARGET.exists():
+                shutil.rmtree(self.TARGET)
+            # super().tearDown() omitted intentionally
+        self.skip_tearDown = False
 
     def get_title_blocks(self, project_name: str = "project") -> tuple[TitleBlock, TitleBlock]:
         """Returns title_block from schematic and PCB"""
@@ -178,6 +182,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
                 self.run_test_command(["-t", "project", "-v", "2"])
         self.assertEqual(status.exception.code, -1)
         self.assertIn("Selected KiCad version is not supported", log.output[0])
+        self.skip_tearDown = True
 
     def test_reset(self) -> None:
         """Check if kmake init-project block unattended changes"""
