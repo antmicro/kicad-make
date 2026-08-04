@@ -26,6 +26,9 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="Remove project info except: company name, page size, and project title",
     )
+    init_project_parser.add_argument(
+        "-v", "--version", dest="version", default="10", help="KiCad project version, default 10"
+    )
 
     init_project_parser.set_defaults(func=run)
 
@@ -139,30 +142,32 @@ def create_empty_pro(pro: Project, project_title: str) -> None:
         pro.kicad_pro_path.write_text("{}")
 
 
-def create_empty_sch(pro: Project) -> None:
+def create_empty_sch(pro: Project, version: type[Version.BaseVer]) -> None:
     """
     Create  empty `.kicad_sch` file
 
     :param pro: Kicad project object to work into
+    :param version: Version variable object to define KiCad version
     """
     if not pro.sch_root:
         log.info("Creating SCH file")
-        sch = Schematic(version=Version.K10.sch)
+        sch = Schematic(version=version.sch)
         sch.fs_path = pro.kicad_pro_path.with_suffix(Schematic.fs_ext)
         pro.sch_root = sch
         pro.sch = [sch]
         sch.to_file()
 
 
-def create_empty_pcb(pro: Project) -> None:
+def create_empty_pcb(pro: Project, version: type[Version.BaseVer]) -> None:
     """
     Create  empty `.kicad_pcb` file
 
     :param pro: Kicad project object to work into
+    :param version: Version variable object to define KiCad version
     """
     if not pro.pcb_root:
         log.info("Creating PCB file")
-        board = Board(version=Version.K10.pcb)
+        board = Board(version=version.pcb)
         board.fs_path = pro.kicad_pro_path.with_suffix(Board.fs_ext)
         pro.pcb_root = board
         pro.pcb = [board]
@@ -211,9 +216,11 @@ def get_title_str(title_list: list) -> str:
 def init_project(pro: Project, args: argparse.Namespace) -> None:
     """Main module function."""
     project_title = get_title_str(args.title)
+    log.debug(f"Creating new project in KiCad {args.version}")
+    versions = {"8": Version.K8, "9": Version.K9, "10": Version.K10}
     create_empty_pro(pro, project_title)
-    create_empty_sch(pro)
-    create_empty_pcb(pro)
+    create_empty_sch(pro, versions[args.version])
+    create_empty_pcb(pro, versions[args.version])
     for design_file in (*pro.sch, *pro.pcb):
         init_design_file(
             design_file,
