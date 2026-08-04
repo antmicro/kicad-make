@@ -120,6 +120,7 @@ build-production-files-prepare-blend-kicad10:
       fi
     - git clone $ASKIFF_REPO .askiff
   script:
+    # Remove "kicad" string from beginning of the KICAD_VERSION variable
     - pytest --kicad-version ${KICAD_VERSION#kicad} --cov-report term --cov-report html:htmlcov --cov=src -n auto
     - touch ${KICAD_VERSION}-pytest-pass
   artifacts:
