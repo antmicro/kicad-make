@@ -12,9 +12,9 @@ from kmake_test_common import KicadProject, KmakeTestCase
 
 
 class InitProjectTest(KmakeTestCase, unittest.TestCase):
-    def __init__(self, method_name: str = "runTest") -> None:
+    def __init__(self, method_name: str = "runTest", kicad_version: str = "10") -> None:
         self.TARGET = Path(tempfile.mkdtemp())
-        KmakeTestCase.__init__(self, "init-project")
+        KmakeTestCase.__init__(self, f"init-project --version {kicad_version}")
         self.target_dir = self.TARGET
         unittest.TestCase.__init__(self, method_name)
 
