@@ -120,7 +120,7 @@ build-production-files-prepare-blend-kicad10:
       fi
     - git clone $ASKIFF_REPO .askiff
   script:
-    - pytest --cov-report term --cov-report html:htmlcov --cov=src -n auto
+    - pytest --kicad-version ${KICAD_VERSION#kicad} --cov-report term --cov-report html:htmlcov --cov=src -n auto
     - touch ${KICAD_VERSION}-pytest-pass
   artifacts:
     expire_in: 2 week
