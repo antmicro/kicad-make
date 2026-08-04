@@ -14,8 +14,9 @@ from kmake_test_common import KicadProject, KmakeTestCase
 class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def __init__(self, method_name: str = "runTest", kicad_version: str = "10") -> None:
         self.TARGET = Path(tempfile.mkdtemp())
-        KmakeTestCase.__init__(self, f"init-project --version {kicad_version}")
+        KmakeTestCase.__init__(self, "init-project")
         self.target_dir = self.TARGET
+        self.kicad_version = kicad_version
         unittest.TestCase.__init__(self, method_name)
 
     def setUp(self) -> None:
@@ -63,7 +64,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_files(self) -> None:
         """Check if all files were generated"""
-        self.run_test_command(["-t", "project"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project"])
 
         self.assertTrue(os.path.isfile(self.TARGET / Path("project.kicad_pro")))
         self.assertTrue(os.path.isfile(self.TARGET / Path("project.kicad_sch")))
@@ -71,7 +72,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_revision(self) -> None:
         """Check if revision was set to 1.0.0"""
-        self.run_test_command(["-t", "project"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.rev, "1.0.0")
@@ -79,7 +80,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_date(self) -> None:
         """Check if date was set to current date"""
-        self.run_test_command(["-t", "project"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project"])
         sch_title_block, brd_title_block = self.get_title_blocks()
         timestamp = date.today().strftime("%d.%m.%Y")
 
@@ -88,7 +89,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_title(self) -> None:
         """Test if title is set in schematic and PCB"""
-        self.run_test_command(["--title", "project"])
+        self.run_test_command(["-v", self.kicad_version, "--title", "project"])
         sch_title_block, brd_title_block = self.get_title_blocks(project_name="project")
 
         self.assertEqual(sch_title_block.title, "project")
@@ -96,7 +97,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_true(self) -> None:
         """Test if title is set in schematic and PCB when title is set to True"""
-        self.run_test_command(["-t", "True"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "True"])
         sch_title_block, brd_title_block = self.get_title_blocks(project_name="True")
 
         self.assertEqual(sch_title_block.title, "True")
@@ -104,7 +105,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_none(self) -> None:
         """Test if title is set in schematic and PCB when title is set to None"""
-        self.run_test_command(["-t", "None"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "None"])
         sch_title_block, brd_title_block = self.get_title_blocks(project_name="None")
 
         self.assertEqual(sch_title_block.title, "None")
@@ -112,7 +113,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_special_chars(self) -> None:
         """Test if title is set in schematic and PCB, when special characters are used"""
-        self.run_test_command(["-t", "!@#$%_"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "!@#$%_"])
         sch_title_block, brd_title_block = self.get_title_blocks(project_name="!@#$%_")
 
         self.assertEqual(sch_title_block.title, "!@#$%_")
@@ -121,7 +122,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def test_company(self) -> None:
         """Test if company was set correctly"""
 
-        self.run_test_command(["-t", "project", "-c", "antmicro"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "antmicro"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.company, "antmicro")
@@ -129,7 +130,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_company_true(self) -> None:
         """Test if company title was set correctly, when title is set to True"""
-        self.run_test_command(["-t", "project", "-c", "True"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "True"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.company, "True")
@@ -137,7 +138,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_company_none(self) -> None:
         """Test if company title was set correctly, when title is set to True"""
-        self.run_test_command(["-t", "project", "-c", "None"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "None"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.company, "None")
@@ -145,7 +146,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_company_special_chars(self) -> None:
         """Test if company title can handle special chars"""
-        self.run_test_command(["-t", "project", "-c", "!_@#$%"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "!_@#$%"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.company, "!_@#$%")
@@ -154,7 +155,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def test_size(self) -> None:
         "Test if size is set correctly"
 
-        self.run_test_command(["-t", "project", "--size", "A0"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "--size", "A0"])
         sch_paper, brd_paper = self.get_papers()
 
         self.assertEqual(sch_paper, PaperSize.A0)
@@ -165,7 +166,7 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
         with self.assertRaises(SystemExit) as status:
             with self.assertLogs(level=logging.ERROR) as log:
-                self.run_test_command(["-t", "project", "-s", "Z3"])
+                self.run_test_command(["-v", self.kicad_version, "-t", "project", "-s", "Z3"])
         self.assertEqual(status.exception.code, -1)
         self.assertIn("Selected page is not range", log.output[0])
 
@@ -180,20 +181,20 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_reset(self) -> None:
         """Check if kmake init-project block unattended changes"""
-        self.run_test_command(["-t", "project", "-c", "company", "-s", "A5"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "company", "-s", "A5"])
         self.kpro = KicadProject()
 
         with self.assertRaises(SystemExit) as status:
             with self.assertLogs(level=logging.WARNING) as log:
-                self.run_test_command(["-t", "project 2", "-c", "company 2", "-s", "A0"])
+                self.run_test_command(["-v", self.kicad_version, "-t", "project 2", "-c", "company 2", "-s", "A0"])
         self.assertEqual(status.exception.code, -1)
         self.assertEqual("Project title mismatch, project 2 is not the same as project", log.output[0][30:])
 
     def test_reload(self) -> None:
         """Test if only company, title and size fields are set with -r flag"""
-        self.run_test_command(["-t", "project", "-c", "company", "-s", "A5", "--reload"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "company", "-s", "A5", "--reload"])
         self.set_title_blocks()
-        self.run_test_command(["-t", "project", "-c", "company", "-s", "A5", "--reload"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project", "-c", "company", "-s", "A5", "--reload"])
         sch_title_block, brd_title_block = self.get_title_blocks()
         sch_paper, brd_paper = self.get_papers()
 
@@ -210,14 +211,14 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_force_title(self) -> None:
         """Test if title can be changed with force"""
-        self.run_test_command(["-t", "project"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project"])
         self.kpro = KicadProject()
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.title, "project")
         self.assertEqual(brd_title_block.title, "project")
 
-        self.run_test_command(["-t", "device", "--force-title"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "device", "--force-title"])
         sch_title_block, brd_title_block = self.get_title_blocks()
 
         self.assertEqual(sch_title_block.title, "device")
@@ -225,12 +226,12 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_unattended_title_change(self) -> None:
         """Check if title can't be changed accidentally"""
-        self.run_test_command(["-t", "project"])
+        self.run_test_command(["-v", self.kicad_version, "-t", "project"])
         self.kpro = KicadProject()
 
         with self.assertRaises(SystemExit) as status:
             with self.assertLogs(level=logging.WARNING) as log:
-                self.run_test_command(["-t", "device"])
+                self.run_test_command(["-v", self.kicad_version, "-t", "device"])
 
         self.assertEqual(status.exception.code, -1)
         self.assertIn("Project title mismatch, device is not the same as project", log.output[0])
