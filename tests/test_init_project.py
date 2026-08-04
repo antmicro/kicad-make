@@ -169,6 +169,15 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
         self.assertEqual(status.exception.code, -1)
         self.assertIn("Selected page is not range", log.output[0])
 
+    def test_version_incorrect_version(self) -> None:
+        """Test init-project behavior when version is set to unsupported KiCad version"""
+
+        with self.assertRaises(SystemExit) as status:
+            with self.assertLogs(level=logging.ERROR) as log:
+                self.run_test_command(["-t", "project", "-v", "2"])
+        self.assertEqual(status.exception.code, -1)
+        self.assertIn("Selected KiCad version is not supported", log.output[0])
+
     def test_reset(self) -> None:
         """Check if kmake init-project block unattended changes"""
         self.run_test_command(["-t", "project", "-c", "company", "-s", "A5"])

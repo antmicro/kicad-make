@@ -218,6 +218,9 @@ def init_project(pro: Project, args: argparse.Namespace) -> None:
     project_title = get_title_str(args.title)
     log.debug(f"Creating new project in KiCad {args.version}")
     versions = {"8": Version.K8, "9": Version.K9, "10": Version.K10}
+    if args.version not in ["8", "9", "10"]:
+        log.error("Selected KiCad version is not supported")
+        sys.exit(-1)
     create_empty_pro(pro, project_title)
     create_empty_sch(pro, versions[args.version])
     create_empty_pcb(pro, versions[args.version])
