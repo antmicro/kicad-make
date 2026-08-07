@@ -5,7 +5,7 @@ import logging
 import sys
 from typing import Dict, List, Self, TextIO, Tuple, Any
 import yaml
-
+from pathlib import Path
 import kicad_netlist_reader
 
 from .metadata import get_sha
@@ -46,23 +46,16 @@ class ComponentGroup:
         return len(self.refs)
 
     @classmethod
-    def from_component(cls, c: kicad_netlist_reader.comp) -> Self:
-        """
-        Generate ComponentGroup from component
-        """
-        footprint = c.getFootprint()
-        if ":" in footprint:
-            footprint = c.getFootprint().split(":")[1]
-        dnp = c.getField("DNP") == "DNP"
+    def from_csv_line(cls,line:list[str]) -> Self:
         return cls(
-            refs=[c.getRef()],
-            value=c.getValue(),
-            mpn=c.getField("MPN"),
-            manufacturer=c.getField("Manufacturer"),
-            description=c.getDescription(),
-            footprint=footprint,
-            datasheet=c.getDatasheet(),
-            dnp=dnp,
+            refs =line[0].split(sep=","),
+            manufacturer = line[1],
+            mpn=line[2],
+            value=line[3],
+            dnp = True if line[4]=="DNP" else False,
+            description=line[5],
+            datasheet = line[6],
+            footprint = line[7]
         )
 
     def has_same_fields(self, other: Self) -> bool:
@@ -193,22 +186,21 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 def run(pro: KicadProject, args: argparse.Namespace) -> None:
     """Main kmake bom method"""
-
-    log.info("Exporting netlist from project")
-    net = create_netlist(pro, "kicadxml", args.debug)
-
-    log.info("Parsing netlist")
-    groups, ok = parse_netlist(net)
+    log.info("Exporting BOM from project")
+    create_csv_bom(pro)
+    log.info("Parsing BOM")
+    grouped = parse_csv_bom(pro)
+    check_legacy_dnp(pro)
 
     if not args.no_ignore:
-        groups = [group for group in groups if not group.is_blacklisted()]
+        groups = [group for group in grouped if not group.is_blacklisted()]
     kind = "ALL"
     if not args.all:
         if not args.dnp:
-            groups = [group for group in groups if not group.dnp]
+            groups = [group for group in grouped if not group.dnp]
             kind = "populated"
         else:
-            groups = [group for group in groups if group.dnp]
+            groups = [group for group in grouped if group.dnp]
             kind = "DNP"
 
     if args.output:
@@ -350,87 +342,42 @@ def prepare_csv_row(
     return line
 
 
-def parse_netlist(net: kicad_netlist_reader.netlist) -> Tuple[List[ComponentGroup], bool]:
-    """Generate component groups from netlist"""
-
-    groups: list[ComponentGroup] = []
-
-    mismatched: Dict[str, List[str]] = {}
-
-    legacy_dnp = []
-    for group in net.groupComponents():
-        dnp_refs: list[str] = []
-        populate_refs: list[str] = []
-
-        example_component = ComponentGroup.from_component(group[0])
-
-        for component in group:
-            if component.getExcludeFromBOM():
+def parse_csv_bom(pro:KicadProject)->list[ComponentGroup]:
+    bom_csv_path = Path(pro.sch_root.fs_path.stem + ".csv")
+    groups:list[ComponentGroup] =[]
+    with open(bom_csv_path,mode="r") as f:
+        reader = csv.reader(f)
+        for idx,row in enumerate(reader):
+            # Omit csv header
+            if idx==0:
                 continue
-            if component.getField("DNP") == "DNP":
-                dnp_refs.append(component.getRef())
-                legacy_dnp.append(component.getRef())
-            elif component.getDNP():
-                dnp_refs.append(component.getRef())
-            else:
-                populate_refs.append(component.getRef())
-            converted_component = ComponentGroup.from_component(component)
-            if not converted_component.has_same_fields(example_component):
-                mismatched[example_component.refs[0]] = mismatched.get(example_component.refs[0], []) + [
-                    converted_component.refs[0]
-                ]
-        if populate_refs:
-            groups.append(dataclasses.replace(example_component, refs=populate_refs, dnp=False))
-        if dnp_refs:
-            groups.append(dataclasses.replace(example_component, refs=dnp_refs, dnp=True))
-    if legacy_dnp:
-        log.warning(str(len(legacy_dnp)) + " components use legacy DNP property:")
-        log.warning(str(legacy_dnp))
+            temp = ComponentGroup.from_csv_line(row)
+            groups.append(temp)
+    bom_csv_path.unlink()
+    return groups
+
+def create_csv_bom(pro:KicadProject)->None:
+    args = ['sch', 'export', 'bom', '--fields', r'Reference,Manufacturer,MPN,Value,DNP,Description,Footprint,Datasheet,','--group-by', r'MPN,DNP',pro.sch_root.fs_path]
+    run_kicad_cli(args,False)
+
+def check_legacy_dnp(pro)->None:
+    dnp_refs:list[str] =[]
+    for sch in pro.sch:
+        for symbol in sch.symbols:
+            for property in symbol.properties:
+                dnp=False
+                if property.name.lower()=="reference":
+                    ref = property.value
+                if property.name.lower()=="dnp":
+                    dnp = True
+                if dnp:
+                    dnp_refs.append(ref)
+
+    if len(dnp_refs):
+        log.warning(f"{len(dnp_refs)} components use legacy DNP property:")
+        print(dnp_refs)
         log.warning("Use `kmake dnp` to update them.")
-    print_mismatched(mismatched)
+                    
 
-    return groups, len(mismatched.keys()) <= 0
-
-
-def print_mismatched(mismatched: Dict[str, List[str]]) -> None:
-    """Print components with mismatched fields"""
-
-    if not len(mismatched.keys()) > 0:
-        return
-    logging.error("There were components that have mismatched fields.")
-    count = 0
-    for key, value in mismatched.items():
-        logging.error("%s doesn't match: %s", key, value)
-        count += len(value)
-    logging.error("In total there were %i mismatched components", count)
-
-
-def create_netlist(
-    pro: KicadProject, output_format: str = "kicadsexpr", debug: bool = False
-) -> kicad_netlist_reader.netlist:
-    """Create netlist from KiCad project"""
-
-    assert output_format in ["kicadsexpr", "kicadxml", "cadstar", "cadstar", "orcadpcb2", "spice", "spicemodel"]
-
-    pro.doc_dir.mkdir(exist_ok=True, parents=True)
-    filename = pro.doc_dir / "netlist"
-    command = [
-        "sch",
-        "export",
-        "netlist",
-        "--format",
-        output_format,
-        pro.sch_root.fs_path,
-        "-o",
-        str(filename),
-    ]
-
-    log.info("Generating netlist file: %s", filename)
-    run_kicad_cli(command, debug)
-
-    net = kicad_netlist_reader.netlist(str(filename))
-
-    if not debug:
-        filename.unlink()
-
-    return net
+    
+    
