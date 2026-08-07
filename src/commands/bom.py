@@ -55,7 +55,8 @@ class ComponentGroup:
             dnp=(dnp == "DNP"),
             description=desc,
             datasheet=datasheet,
-            footprint=footprint,
+            # Remove library name if format is library_name:footprint_name
+            footprint=footprint if ":" not in footprint else footprint.split(":")[1],
         )
 
     def has_same_fields(self, other: Self) -> bool:
@@ -189,18 +190,17 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
     log.info("Exporting BOM from project")
     create_csv_bom(pro)
     log.info("Parsing BOM")
-    grouped = parse_csv_bom(pro)
+    groups = parse_csv_bom(pro)
     check_legacy_dnp(pro)
-
     if not args.no_ignore:
-        groups = [group for group in grouped if not group.is_blacklisted()]
+        groups = [group for group in groups if not group.is_blacklisted()]
     kind = "ALL"
     if not args.all:
         if not args.dnp:
-            groups = [group for group in grouped if not group.dnp]
+            groups = [group for group in groups if not group.dnp]
             kind = "populated"
         else:
-            groups = [group for group in grouped if group.dnp]
+            groups = [group for group in groups if group.dnp]
             kind = "DNP"
 
     if args.output:
@@ -219,7 +219,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         headers = ValidHeaders().default_fields
     else:
         headers = args.fields
-    Path.mkdir(pro.fs_path/"doc", exist_ok=True)
+    Path.mkdir(pro.fs_path / "doc", exist_ok=True)
     if args.yaml:
         yaml_path = filename.with_suffix(".yaml")
         log.info(f"Saving BoM to {yaml_path}")
@@ -367,7 +367,7 @@ def create_csv_bom(pro: KicadProject) -> None:
         "--fields",
         r"Reference,Manufacturer,MPN,Value,DNP,Description,Footprint,Datasheet,",
         "--group-by",
-        r"MPN,DNP",
+        r"MPN,DNP,Footprint,Value,Manufacturer",
         pro.sch_root.fs_path,
         "--ref-range-delimiter",
         "",
