@@ -218,7 +218,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         headers = ValidHeaders().default_fields
     else:
         headers = args.fields
-
+    Path.mkdir(pro.fs_path/"doc", exist_ok=True)
     if args.yaml:
         yaml_path = filename.with_suffix(".yaml")
         log.info(f"Saving BoM to {yaml_path}")
