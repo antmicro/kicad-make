@@ -368,6 +368,8 @@ def create_csv_bom(pro: KicadProject) -> None:
         "--group-by",
         r"MPN,DNP",
         pro.sch_root.fs_path,
+        "--ref-range-delimiter",
+        "",
     ]
     run_kicad_cli(args, False)
     if not Path(pro.sch_root.fs_path.stem + ".csv").exists():
@@ -389,5 +391,5 @@ def check_legacy_dnp(pro: KicadProject) -> None:
 
     if len(dnp_refs):
         log.warning(f"{len(dnp_refs)} components use legacy DNP property:")
-        print(dnp_refs)
+        log.warning(dnp_refs)
         log.warning("Use `kmake dnp` to update them.")
