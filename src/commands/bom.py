@@ -45,10 +45,11 @@ class ComponentGroup:
 
     @classmethod
     def from_csv_line(cls, line: list[str]) -> Self:
-        refs, mfg, mpn, val, dnp, desc, datasheet, footprint = line
+        refs, mfr, mpn, val, dnp, desc, footprint, datasheet = line
+
         return cls(
             refs=refs.split(","),
-            manufacturer=mfg,
+            manufacturer=mfr,
             mpn=mpn,
             value=val,
             dnp=(dnp == "DNP"),
