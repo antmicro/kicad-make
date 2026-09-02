@@ -25,12 +25,12 @@ requires-python = ">=3.11"
 license = {file = "LICENSE"}
 dependencies = [
     "rich==14.3.3",
-    "askiff @ git+https://github.com/antmicro/askiff.git",
+    "askiff[embedded_files] @ git+https://github.com/antmicro/askiff.git",
     "Pillow",
     "pyxdg",
     "kicad_netlist_reader",
     "gitpython",
-    "platformdirs==4.9.6",
+    "platformdirs==4.11.3",
     "pyspellchecker==0.9.0",
     "pyyaml==6.0.3",
     "pyserde==0.31.3",

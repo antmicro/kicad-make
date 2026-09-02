@@ -1,13 +1,17 @@
+import platformdirs
+from pathlib import Path
 import argparse
 import datetime
 import logging
 import sys
 
 from askiff import Board, Project, Schematic
-from askiff.common import Paper, PaperSize, TitleBlock
+from askiff.common import Paper, PaperSize, TitleBlock, EmbeddedFile, EmbeddedFileType
 from askiff.const import Version
 
 log = logging.getLogger(__name__)
+
+BUILTIN_WKS_PATH = Path(__file__).parent.parent / "templates" / "worksheet"
 
 
 def add_subparser(subparsers: argparse._SubParsersAction) -> None:
@@ -18,7 +22,13 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     init_project_parser.add_argument(
         "--force-title", dest="force_title", action="store_true", help="Override existing title."
     )
-    init_project_parser.add_argument("-s", "--size", dest="size", default="A3", help="Page size, default A3.")
+    init_project_parser.add_argument("-s", "--size", dest="size", default=None, help="Page size, default A3.")
+    init_project_parser.add_argument(
+        "--wks",
+        default="antmicro_worksheet",
+        help="""Drawing sheet/Worksheet template that shall be used. Either name of built-in template, 
+        keyword `kicad`(to use kicad default wks) or path to kicad_wks file can be used""",
+    )
     init_project_parser.add_argument(
         "-r",
         "--reload",
@@ -174,6 +184,61 @@ def create_empty_pcb(pro: Project, version: type[Version.BaseVer]) -> None:
         board.to_file()
 
 
+def update_embedded(files: list[EmbeddedFile], update_src: EmbeddedFile) -> None:
+    for idx, f in enumerate(files):
+        if f.name == update_src.name:
+            files[idx] = update_src
+            return
+    files.append(update_src)
+
+
+def get_font_path(font_name: str) -> Path | None:
+    font_dirs = [
+        platformdirs.user_fonts_path(),
+        Path("/usr/local/share/fonts"),
+        Path("/usr/share/fonts"),
+    ]
+
+    matched_fonts = []
+    for directory in font_dirs:
+        for path in directory.rglob("*"):
+            if path.suffix.lower() in {".ttf", ".otf", ".ttc"} and font_name in path.name:
+                matched_fonts.append(path)
+    matched_fonts = sorted(matched_fonts, key=lambda x: len(x.stem))
+    return next(iter(matched_fonts), None)
+
+
+def resolve_wks(wks: str) -> None | Path:
+    if wks in ("kicad", ""):
+        return None
+    wks_path = (BUILTIN_WKS_PATH / wks).with_suffix(".kicad_wks")
+    if not wks_path.exists():
+        wks_path = Path(wks)
+    if not wks_path.exists():
+        raise FileNotFoundError(wks_path)
+    return wks_path
+
+
+def embed_wks(file: Schematic | Board, wks: Path | None) -> None:
+    """Embed worksheet and font in file"""
+    if not wks:
+        return
+    font_path = get_font_path("GeistMono")
+    if font_path:
+        file.embedded_fonts = True
+        update_embedded(file.embedded_files, EmbeddedFile.from_file(path=font_path, type=EmbeddedFileType.FONT))
+    update_embedded(file.embedded_files, EmbeddedFile.from_file(path=wks, type=EmbeddedFileType.WORKSHEET))
+
+
+def set_wks(pro: Project, wks: Path | None) -> None:
+    if not pro.pro or not wks:
+        return
+    embed_path = r"kicad-embed://" + wks.name
+    pro.pro.kicad_pro_json.setdefault("pcbnew", {})["page_layout_descr_file"] = embed_path
+    pro.pro.kicad_pro_json.setdefault("schematic", {})["page_layout_descr_file"] = embed_path
+    pro.pro.save()
+
+
 def init_design_file(
     file: Schematic | Board,
     company: str,
@@ -181,7 +246,7 @@ def init_design_file(
     title: str = "",
     force_title: bool = False,
     revision: str = "1.0.0",
-    paper_size: str = "A3",
+    paper_size: str | None = None,
 ) -> None:
     """
     Initialize design file (pcb or sch), setting its title block and paper
@@ -194,7 +259,16 @@ def init_design_file(
 
     set_title_block(file.title_block, company=company, revision=revision, title=title, reload=reload)
 
-    set_paper_size(page=file.paper, size=paper_size)
+    if paper_size:
+        # set paper size if specified explicitly
+        set_paper_size(page=file.paper, size=paper_size)
+    elif reload:
+        # skip setting paper size in `reload` mode
+        pass
+    else:
+        # For new projects set paper size to default A3
+        set_paper_size(page=file.paper, size="A3")
+
     file.to_file()
 
 
@@ -224,6 +298,13 @@ def init_project(pro: Project, args: argparse.Namespace) -> None:
     create_empty_pro(pro, project_title)
     create_empty_sch(pro, versions[args.version])
     create_empty_pcb(pro, versions[args.version])
+
+    wks = resolve_wks(args.wks)
+    for file in (pro.pcb_root, pro.sch_root):
+        if file:
+            embed_wks(file, wks=wks)
+    set_wks(pro, wks)
+
     for design_file in (*pro.sch, *pro.pcb):
         init_design_file(
             design_file,

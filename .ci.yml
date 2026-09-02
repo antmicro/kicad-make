@@ -17,7 +17,7 @@ stages:
   - deploy
 
 .resolve-askiff: &resolve_askiff |-
-  if [[ -n $ASKIFF_INTERNAL ]]; then sed -i '/\baskiff\b/c\    "askiff @ '"$PIP_GIT_SOURCE/antmicro-askiff@$ASKIFF_INTERNAL"'",' pyproject.toml; fi
+  if [[ -n $ASKIFF_INTERNAL ]]; then sed -i '/\baskiff\b/c\    "askiff[embedded_files] @ '"$PIP_GIT_SOURCE/antmicro-askiff@$ASKIFF_INTERNAL"'",' pyproject.toml; fi
 
 build-kmake:
   image: "debian:trixie"
