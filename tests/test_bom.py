@@ -8,7 +8,6 @@ import yaml
 
 
 class BomTest(KmakeTestCase, unittest.TestCase):
-
     def __init__(self, method_name: str = "runTest") -> None:
         KmakeTestCase.__init__(self, "bom")
         unittest.TestCase.__init__(self, method_name)
@@ -126,6 +125,7 @@ class BomTest(KmakeTestCase, unittest.TestCase):
         self.run_test_command(args)
         ref = yaml.safe_load(Path(self.ref_dir / "test_project-BOM-populated.yaml").read_text())
         target = yaml.safe_load(Path(self.target_dir / "doc" / "test_project-BOM-populated.yaml").read_text())
+        target["target"].pop("sha")  # Remove sha as it is subject to change
         self.assertDictEqual(ref, target)
 
 
