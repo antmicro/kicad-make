@@ -173,8 +173,8 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
     group = parser.add_mutually_exclusive_group()
     group.add_argument("-d", "--dnp", action="store_true", help="Include ONLY DNP components.")
-    group.add_argument("-y", "--yaml", action="store_true", help="Generate BOM in YAML format.")
     group.add_argument("-a", "--all", action="store_true", help="Include populated and DNP components.")
+    parser.add_argument("-y", "--yaml", action="store_true", help="Generate BOM in YAML format.")
     parser.add_argument("--no-ignore", action="store_true", help="Don't ignore blacklisted components.")
     parser.add_argument(
         "--fields",
