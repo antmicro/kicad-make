@@ -8,6 +8,7 @@ import yaml
 
 import kicad_netlist_reader
 
+from .metadata import get_sha
 from common.kicad_project import KicadProject
 from common.kmake_helper import run_kicad_cli
 from common.hwproject import Hwproject, Counterpart
@@ -274,6 +275,7 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
         "target": {
             "name": pro.project_name,
             "revision": pro.sch_root.title_block.rev,
+            "sha": get_sha(pro),
         },
     }
     yaml.dump(content, output_file, indent=4)
