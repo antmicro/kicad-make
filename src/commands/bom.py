@@ -236,7 +236,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         yaml_path = filename.with_suffix(".yaml")
         log.info(f"Saving BoM to {yaml_path}")
         with open(yaml_path, "w", encoding="utf-8") as f:
-            save_yaml(f, groups, pro)
+            save_yaml(f, groups, pro, args.group_references)
     else:
         csv_path = filename.with_suffix(".csv")
         log.info(f"Saving BoM to file {csv_path}")
@@ -261,7 +261,10 @@ def make_items(component: Any, dnp: bool) -> dict[str, Any]:
     }
 
 
-def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject) -> None:
+def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject, group_references: bool) -> None:
+
+    if not group_references:
+        groups = [dataclasses.replace(component, refs=[ref]) for component in groups for ref in component.refs]
 
     group_no_dnp = [group for group in groups if not group.dnp]
     group_dnp = [group for group in groups if group.dnp]
