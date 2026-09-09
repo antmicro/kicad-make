@@ -221,7 +221,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         if args.group_references:
             filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}"
         else:
-            log.info("Using grouped references")
+            log.info("Using ungrouped references")
             filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}-ReferenceNotGrouped"
 
     log.info(f"BoM file {filename}")
