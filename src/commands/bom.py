@@ -248,7 +248,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
-def make_items(component: Any, dnp: bool) -> dict[str, Any]:
+def make_items(component: ComponentGroup) -> dict[str, Any]:
     return {
         "qty_single": len(component.refs),
         "type": "PCBComponent",
@@ -257,7 +257,7 @@ def make_items(component: Any, dnp: bool) -> dict[str, Any]:
         "designators": component.refs,
         "datasheet": component.datasheet,
         "footprint": component.footprint,
-        "dnp": dnp,
+        **({"dnp": True} if component.dnp else {}),
     }
 
 
@@ -269,8 +269,8 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
     group_no_dnp = [group for group in groups if not group.dnp]
     group_dnp = [group for group in groups if group.dnp]
 
-    items: list[dict[str, Any]] = [make_items(component, dnp=False) for component in group_no_dnp]
-    items_dnp: list[dict[str, Any]] = [make_items(component, dnp=True) for component in group_dnp]
+    items: list[dict[str, Any]] = [make_items(component) for component in group_no_dnp]
+    items_dnp: list[dict[str, Any]] = [make_items(component) for component in group_dnp]
 
     hw_project_path = pro.fs_path / "hwproject.yaml"
     if hw_project_path.exists():
@@ -282,8 +282,8 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
                 if counterparts_dicts:
                     item.setdefault("counterparts", counterparts_dicts)
     content = {
-        "items": items,
-        "items_dnp": items_dnp,
+        **({"items": items} if items else {}),
+        **({"items_dnp": items_dnp} if items_dnp else {}),
         "target": {
             "name": pro.project_name,
             "revision": pro.sch_root.title_block.rev,
