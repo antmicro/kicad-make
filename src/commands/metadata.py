@@ -104,8 +104,8 @@ def stamp_pcb_silkscreen_with_sha(pcb: Board, sha: str) -> None:
     for item in pcb.graphic_items:
         if not isinstance(item, GrTextPCB):
             continue
-        if "PCB SHA" in item.text:
-            item.text = f"PCB SHA {sha}"
+        if "########" in item.text:
+            item.text = item.text.replace("########", sha)
 
 
 def get_titleblock_date(pro: Project) -> date:
