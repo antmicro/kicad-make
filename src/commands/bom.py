@@ -186,7 +186,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     )
     parser.add_argument(
         "-g",
-        "--group-references",
+        "--no-group-references",
         action="store_false",
         default=True,
         help="Group references of components into single line",

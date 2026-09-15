@@ -87,7 +87,7 @@ class BomTest(KmakeTestCase, unittest.TestCase):
         self.template_test(
             [
                 "--all",
-                "--group-references",
+                "--no-group-references",
                 "--fields",
                 "Reference Designators",
                 "Manufacturer",
