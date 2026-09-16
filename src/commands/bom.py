@@ -187,9 +187,9 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "-g",
         "--no-group-references",
-        action="store_false",
-        default=True,
-        help="Group references of components into single line",
+        action="store_true",
+        default=False,
+        help="Don't group references of components into single line",
     )
     parser.add_argument("-o", "--output", help="Output file name")
     parser.set_defaults(func=run)
@@ -219,10 +219,10 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         filename = pro.fs_path / args.output
     else:
         if args.no_group_references:
-            filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}"
-        else:
             log.info("Using ungrouped references")
             filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}-ReferenceNotGrouped"
+        else:
+            filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}"
 
     log.info(f"BoM file {filename}")
 
@@ -263,7 +263,7 @@ def make_items(component: ComponentGroup) -> dict[str, Any]:
 
 def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject, no_group_references: bool) -> None:
 
-    if not no_group_references:
+    if no_group_references:
         groups = [dataclasses.replace(component, refs=[ref]) for component in groups for ref in component.refs]
 
     group_no_dnp = [group for group in groups if not group.dnp]
@@ -300,7 +300,7 @@ def save_csv(output_file: TextIO, groups: list[ComponentGroup], headers: list[st
 
     writer.writerow(headers)
 
-    if not no_group_references:
+    if no_group_references:
         for group in groups:
             for ref in group.refs:
                 writer.writerow(prepare_csv_row(group, headers, ref, "1"))
