@@ -4,6 +4,7 @@ import argparse
 import datetime
 import logging
 import sys
+import re
 
 from askiff import Board, Project, Schematic
 from askiff.common import Paper, PaperSize, TitleBlock, EmbeddedFile, EmbeddedFileType
@@ -19,6 +20,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     init_project_parser = subparsers.add_parser("init-project", help="Initialize KiCad project.")
     init_project_parser.add_argument("-c", "--company", dest="company", help="Company name.")
     init_project_parser.add_argument("-t", "--title", nargs="*", dest="title", help="Project title.", required=True)
+    init_project_parser.add_argument("--filesystem-name", dest="filesystem_name", help="Project files names.")
     init_project_parser.add_argument(
         "--force-title", dest="force_title", action="store_true", help="Override existing title."
     )
@@ -287,15 +289,38 @@ def get_title_str(title_list: list) -> str:
     return title
 
 
+def normalize_project_title(project_title: str) -> str:
+    """Normalize project title to make it filesystem friendly
+
+    Args:
+        project_title: Project title given as argument --title
+
+    Returns:
+        Normalized project title
+    """
+    # Make title lowercase and remove white characters at the end of the name
+    normalized_project_title = project_title.lower().rstrip()
+    # Replace white characters with -
+    normalized_project_title = re.sub(r"\s+", "-", normalized_project_title)
+    # Remove forbidden characters
+    return re.sub(r'[<>:"/\\|?*()\[\]{}@!#$%^&+=;,\'`~]', "", normalized_project_title)
+
+
 def init_project(pro: Project, args: argparse.Namespace) -> None:
     """Main module function."""
     project_title = get_title_str(args.title)
+    normalized_project_title = (
+        normalize_project_title(project_title) if not args.filesystem_name else args.filesystem_name
+    )
+    if not normalized_project_title:
+        log.error("Project title contains only forbidden characters")
+        sys.exit(-1)
     log.debug(f"Creating new project in KiCad {args.version}")
     versions = {"8": Version.K8, "9": Version.K9, "10": Version.K10}
     if args.version not in ["8", "9", "10"]:
         log.error("Selected KiCad version is not supported")
         sys.exit(-1)
-    create_empty_pro(pro, project_title)
+    create_empty_pro(pro, normalized_project_title)
     create_empty_sch(pro, versions[args.version])
     create_empty_pcb(pro, versions[args.version])
 

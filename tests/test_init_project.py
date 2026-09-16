@@ -102,7 +102,8 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def test_init_true(self) -> None:
         """Test if title is set in schematic and PCB when title is set to True"""
         self.run_test_command(["-v", self.kicad_version, "-t", "True"])
-        sch_title_block, brd_title_block = self.get_title_blocks(project_name="True")
+        # Normalized project_name in filenames
+        sch_title_block, brd_title_block = self.get_title_blocks(project_name="true")
 
         self.assertEqual(sch_title_block.title, "True")
         self.assertEqual(brd_title_block.title, "True")
@@ -110,7 +111,8 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def test_init_none(self) -> None:
         """Test if title is set in schematic and PCB when title is set to None"""
         self.run_test_command(["-v", self.kicad_version, "-t", "None"])
-        sch_title_block, brd_title_block = self.get_title_blocks(project_name="None")
+        # Normalized project_name in filenames
+        sch_title_block, brd_title_block = self.get_title_blocks(project_name="none")
 
         self.assertEqual(sch_title_block.title, "None")
         self.assertEqual(brd_title_block.title, "None")
@@ -118,10 +120,46 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
     def test_init_special_chars(self) -> None:
         """Test if title is set in schematic and PCB, when special characters are used"""
         self.run_test_command(["-v", self.kicad_version, "-t", "!@#$%_"])
-        sch_title_block, brd_title_block = self.get_title_blocks(project_name="!@#$%_")
+        # Normalized project_name in filenames
+        sch_title_block, brd_title_block = self.get_title_blocks(project_name="_")
 
         self.assertEqual(sch_title_block.title, "!@#$%_")
         self.assertEqual(brd_title_block.title, "!@#$%_")
+
+    def test_init_only_special_chars(self) -> None:
+        """Test if title is set in schematic and PCB files, when only special characters are normalized"""
+        with self.assertRaises(SystemExit) as status:
+            with self.assertLogs(level=logging.ERROR) as log:
+                self.run_test_command(["-v", self.kicad_version, "-t", "!@#$%"])
+        self.assertEqual(status.exception.code, -1)
+        self.assertIn("Project title contains only forbidden characters", log.output[0])
+        self.skip_tearDown = True
+
+    def test_init_normalization(self) -> None:
+        """Test if title is normalized in filenames but not in project title on schematic and PCB"""
+        self.run_test_command(["-v", self.kicad_version, "-t", "Testing Normalized_Project!? Title"])
+        # Normalized project_name in filenames
+        sch_title_block, brd_title_block = self.get_title_blocks(project_name="testing-normalized_project-title")
+
+        self.assertEqual(sch_title_block.title, "Testing Normalized_Project!? Title")
+        self.assertEqual(brd_title_block.title, "Testing Normalized_Project!? Title")
+
+    def test_init_filesystem_name(self) -> None:
+        """Test if filesystem name is used instead of normalized title"""
+        self.run_test_command(
+            [
+                "-v",
+                self.kicad_version,
+                "-t",
+                "Testing Normalized_Project!? Title",
+                "--filesystem-name",
+                "testing-filesystem-name",
+            ]
+        )
+        sch_title_block, brd_title_block = self.get_title_blocks(project_name="testing-filesystem-name")
+
+        self.assertEqual(sch_title_block.title, "Testing Normalized_Project!? Title")
+        self.assertEqual(brd_title_block.title, "Testing Normalized_Project!? Title")
 
     def test_company(self) -> None:
         """Test if company was set correctly"""
