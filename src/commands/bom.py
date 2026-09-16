@@ -185,11 +185,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
         When not provided default setup is selected ({" ".join(ValidHeaders().default_fields)})""",
     )
     parser.add_argument(
-        "-g",
-        "--no-group-references",
-        action="store_true",
-        default=False,
-        help="Don't group references of components into single line",
+        "-g", "--no-group-references", action="store_true", help="Don't group references of components into single line"
     )
     parser.add_argument("-o", "--output", help="Output file name")
     parser.set_defaults(func=run)
@@ -262,7 +258,6 @@ def make_items(component: ComponentGroup) -> dict[str, Any]:
 
 
 def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject, no_group_references: bool) -> None:
-
     if no_group_references:
         groups = [dataclasses.replace(component, refs=[ref]) for component in groups for ref in component.refs]
 
