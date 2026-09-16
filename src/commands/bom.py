@@ -371,6 +371,7 @@ def create_csv_bom(pro: KicadProject, target_csv_path: Path) -> None:
         r"MPN,DNP,Footprint,Value,Manufacturer",
         pro.sch_root.fs_path,
         "--ref-range-delimiter",
+        "",  # pass "" to --ref-range-delimiter to disable grouping
         "--output",
         target_csv_path,
     ]
