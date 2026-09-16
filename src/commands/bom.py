@@ -2,14 +2,17 @@ import argparse
 import csv
 import dataclasses
 import logging
-from typing import Self, TextIO, Any
-import yaml
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Any, Self, TextIO
 
-from .metadata import get_sha
+import yaml
+
+from common.hwproject import Counterpart, Hwproject
 from common.kicad_project import KicadProject
 from common.kmake_helper import run_kicad_cli
-from common.hwproject import Hwproject, Counterpart
+
+from .metadata import get_sha
 
 log = logging.getLogger(__name__)
 
@@ -56,7 +59,7 @@ class ComponentGroup:
             description=desc,
             datasheet=datasheet,
             # Remove library name if format is library_name:footprint_name
-            footprint=footprint if ":" not in footprint else footprint.split(":")[1],
+            footprint=footprint.split(":")[-1],
         )
 
     def has_same_fields(self, other: Self) -> bool:
@@ -187,11 +190,12 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 def run(pro: KicadProject, args: argparse.Namespace) -> None:
     """Main kmake bom method"""
-    log.info("Exporting BOM from project")
-    create_csv_bom(pro)
-    log.info("Parsing BOM")
-    groups = parse_csv_bom(pro)
-    check_legacy_dnp(pro)
+    log.info("Exporting BOM with kicad-cli")
+    with NamedTemporaryFile(suffix=".csv") as _csv_path:
+        csv_path = Path(_csv_path.name)
+        create_csv_bom(pro, csv_path)
+        log.info("Rebuilding BOM to match required format")
+        groups = parse_csv_bom(csv_path)
     if not args.no_ignore:
         groups = [group for group in groups if not group.is_blacklisted()]
     kind = "ALL"
@@ -231,9 +235,6 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         with open(csv_path, "w", encoding="utf-8") as f:
             save_csv(f, groups, headers, args.no_group_references)
     log.info("Saved BOM")
-
-    if not ok:
-        sys.exit(1)
 
 
 def make_items(component: ComponentGroup) -> dict[str, Any]:
@@ -342,10 +343,9 @@ def prepare_csv_row(
     return line
 
 
-def parse_csv_bom(pro: KicadProject) -> list[ComponentGroup]:
-    bom_csv_path = Path(pro.sch_root.fs_path.stem + ".csv")
+def parse_csv_bom(csv_path: Path) -> list[ComponentGroup]:
     groups: list[ComponentGroup] = []
-    with open(bom_csv_path, mode="r") as f:
+    with open(csv_path, mode="r") as f:
         reader = csv.reader(f)
         for idx, row in enumerate(reader):
             # Omit csv header
@@ -353,44 +353,27 @@ def parse_csv_bom(pro: KicadProject) -> list[ComponentGroup]:
                 continue
             temp = ComponentGroup.from_csv_line(row)
             groups.append(temp)
-    bom_csv_path.unlink()
     if not len(groups):
         raise ValueError("No components detected.")
     return groups
 
 
-def create_csv_bom(pro: KicadProject) -> None:
+def create_csv_bom(pro: KicadProject, target_csv_path: Path) -> None:
     args = [
         "sch",
         "export",
         "bom",
         "--fields",
         r"Reference,Manufacturer,MPN,Value,DNP,Description,Footprint,Datasheet,",
+        # DNP will take kicad_dnp checkbox value or user field named DNP if it exist
+        # (which provides backward compatibility with legacy DNP marking)
         "--group-by",
         r"MPN,DNP,Footprint,Value,Manufacturer",
         pro.sch_root.fs_path,
         "--ref-range-delimiter",
-        "",
+        "--output",
+        target_csv_path,
     ]
     run_kicad_cli(args, False)
-    if not Path(pro.sch_root.fs_path.stem + ".csv").exists():
+    if not target_csv_path.exists():
         raise FileNotFoundError("kicad-cli bom generation failed.")
-
-
-def check_legacy_dnp(pro: KicadProject) -> None:
-    dnp_refs: list[str] = []
-    for sch in pro.sch:
-        for symbol in sch.symbols:
-            for prop in symbol.properties:
-                dnp = False
-                if prop.name.lower() == "reference":
-                    ref = prop.value
-                if prop.name.lower() == "dnp":
-                    dnp = True
-                if dnp:
-                    dnp_refs.append(ref)
-
-    if len(dnp_refs):
-        log.warning(f"{len(dnp_refs)} components use legacy DNP property:")
-        log.warning(dnp_refs)
-        log.warning("Use `kmake dnp` to update them.")
