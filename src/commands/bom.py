@@ -218,7 +218,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
     if args.output:
         filename = pro.fs_path / args.output
     else:
-        if args.group_references:
+        if args.no_group_references:
             filename = pro.doc_dir / f"{pro.project_name}-BOM-{kind}"
         else:
             log.info("Using ungrouped references")
@@ -236,12 +236,12 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
         yaml_path = filename.with_suffix(".yaml")
         log.info(f"Saving BoM to {yaml_path}")
         with open(yaml_path, "w", encoding="utf-8") as f:
-            save_yaml(f, groups, pro, args.group_references)
+            save_yaml(f, groups, pro, args.no_group_references)
     else:
         csv_path = filename.with_suffix(".csv")
         log.info(f"Saving BoM to file {csv_path}")
         with open(csv_path, "w", encoding="utf-8") as f:
-            save_csv(f, groups, headers, args.group_references)
+            save_csv(f, groups, headers, args.no_group_references)
     log.info("Saved BOM")
 
     if not ok:
@@ -261,9 +261,9 @@ def make_items(component: ComponentGroup) -> dict[str, Any]:
     }
 
 
-def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject, group_references: bool) -> None:
+def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProject, no_group_references: bool) -> None:
 
-    if not group_references:
+    if not no_group_references:
         groups = [dataclasses.replace(component, refs=[ref]) for component in groups for ref in component.refs]
 
     group_no_dnp = [group for group in groups if not group.dnp]
@@ -293,14 +293,14 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
     yaml.dump(content, output_file, indent=4)
 
 
-def save_csv(output_file: TextIO, groups: list[ComponentGroup], headers: list[str], group_references: bool) -> None:
+def save_csv(output_file: TextIO, groups: list[ComponentGroup], headers: list[str], no_group_references: bool) -> None:
     """Save header and components to BoM file"""
 
     writer = csv.writer(output_file, lineterminator="\n", delimiter=",", quotechar='"', quoting=csv.QUOTE_ALL)
 
     writer.writerow(headers)
 
-    if not group_references:
+    if not no_group_references:
         for group in groups:
             for ref in group.refs:
                 writer.writerow(prepare_csv_row(group, headers, ref, "1"))
