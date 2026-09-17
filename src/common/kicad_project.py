@@ -22,6 +22,7 @@ class KicadProject(Project):
     relative_fp_lib_path: str = "footprints"
     relative_3d_model_path: str = "3d-models"
     local_share_path: Path = Path(os.path.expandvars("$HOME/.local/share"))
+    kmake_config_path: Path = Path(PlatformDirs("kmake", "Antmicro").user_config_dir)
 
     system_fp_lib_table = Path("/usr/share/kicad/template/fp-lib-table")
     system_sym_lib_table = Path("/usr/share/kicad/template/sym-lib-table")
@@ -33,11 +34,15 @@ class KicadProject(Project):
     fp_lib_dir: Path
     model_3d_lib_dir: Path
 
-    def __init__(self, fs_path: Path | None = None, local_share_path: Path | None = None) -> None:
+    def __init__(
+        self, fs_path: Path | None = None, local_share_path: Path | None = None, kmake_config_path: Path | None = None
+    ) -> None:
         Project.__init__(self, fs_path=fs_path or Path.cwd())
         self.load()
         if local_share_path is not None:
             self.local_share_path = Path(local_share_path)
+        if kmake_config_path is not None:
+            self.kmake_config_path = Path(kmake_config_path)
 
         # Get KiCad version
         kicad_cli_name, kicad_cli_args = get_kicad_cli_command()

@@ -57,6 +57,10 @@ Program must be run in project workdir.",
         "--share-path", type=dir_path, action="store", default=None, help="path to local shared directory"
     )
 
+    parser.add_argument(
+        "--config-path", type=dir_path, action="store", default=None, help="path to local config directory"
+    )
+
     subparsers = parser.add_subparsers(
         title="Subcommands",
         dest="subcommand",
@@ -132,7 +136,7 @@ def main() -> None:
 
     pro_path = Path.cwd()
 
-    pro = KicadProject(fs_path=pro_path, local_share_path=args.share_path)
+    pro = KicadProject(fs_path=pro_path, local_share_path=args.share_path, kmake_config_path=args.config_path)
 
     # Run selected tool
     args.func(pro, args)

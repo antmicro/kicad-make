@@ -12,7 +12,6 @@ from subprocess import CalledProcessError
 from askiff import Project
 from askiff.common import Position
 from askiff.gritems import GrText, GrTextBox
-from platformdirs import PlatformDirs
 from rich.console import Console
 from rich.table import Table
 from spellchecker import SpellChecker as PySpellChecker
@@ -116,11 +115,9 @@ class SpellCheck:
     forbidden: dict[str, str]
     str_normalize_regex: re.Pattern[str] = re.compile(r"[_\-\s]")
 
-    def __init__(self) -> None:
+    def __init__(self, template_dir: Path) -> None:
         self.issues = []
 
-        dirs = PlatformDirs("kmake", "Antmicro")
-        template_dir = Path(dirs.user_config_dir) / "templates" / "check_spell"
         path_allowed = template_dir / "allowed.txt"
         path_allowed_cs = template_dir / "allowed-case-sensitive.txt"
         path_forbidden = template_dir / "forbidden.txt"
@@ -348,7 +345,7 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
             failed = True
 
     if args.check_subcommand in ["all", "spell"]:
-        spell = SpellCheck()
+        spell = SpellCheck(pro.kmake_config_path / "templates" / "check_spell")
         args_file = getattr(args, "file", None)
         list_unknown = getattr(args, "list_unknown", False)
 

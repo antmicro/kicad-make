@@ -22,6 +22,7 @@ from . import (
     sch,
     set_drc,
     stackup_export,
+    set_stackup,
     step,
     version,
     wireframe,

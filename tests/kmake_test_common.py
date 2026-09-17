@@ -29,19 +29,21 @@ class KmakeTestCase:
     test_cmd: str
     kpro: KicadProject
     shared_dir: str
+    kmake_config_dir: str
     TEST_DIR = Path(__file__).parent.resolve()
 
-    def __init__(self, test_cmd: str, shared_dir: str = ""):
+    def __init__(self, test_cmd: str, shared_dir: str = "", kmake_config_dir: str = ""):
         kicad_version_folder = f"kicad{KicadProject().kicad_version_major}"
         self.target_dir = KmakeTestCase.TEST_DIR.parent / ".askiff" / "test_projects" / kicad_version_folder
         self.test_cmd = test_cmd
         self.ref_dir = KmakeTestCase.TEST_DIR / "reference-outputs" / kicad_version_folder / test_cmd
         self.shared_dir = shared_dir
+        self.kmake_config_dir = kmake_config_dir
 
     def run_kmake_command(self, arguments: List[str]) -> None:
         "Template for running kmake commands"
         args = kmake.parse_arguments(arguments)  # type: ignore
-        pro = KicadProject(local_share_path=self.shared_dir)
+        pro = KicadProject(local_share_path=self.shared_dir, kmake_config_path=self.kmake_config_dir)
         args.func(pro, args)
 
     def run_test_command(self, arguments: List[str]) -> None:
@@ -67,7 +69,7 @@ class KmakeTestCase:
         self.project_repo.git.add(all=True)
         self.project_repo.index.commit("initial")
 
-        self.kpro = KicadProject(local_share_path=self.shared_dir)
+        self.kpro = KicadProject(local_share_path=self.shared_dir, kmake_config_path=self.kmake_config_dir)
 
     def tearDown(self) -> None:
         """Check if Kicad files are not corrupted & remove tmp directory after test"""
