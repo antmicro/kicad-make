@@ -20,7 +20,9 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     init_project_parser = subparsers.add_parser("init-project", help="Initialize KiCad project.")
     init_project_parser.add_argument("-c", "--company", dest="company", help="Company name.")
     init_project_parser.add_argument("-t", "--title", nargs="*", dest="title", help="Project title.", required=True)
-    init_project_parser.add_argument("--filesystem-name", dest="filesystem_name", help="Project files names.")
+    init_project_parser.add_argument(
+        "--filesystem-name", dest="filesystem_name", help="Base filename used for project files."
+    )
     init_project_parser.add_argument(
         "--force-title", dest="force_title", action="store_true", help="Override existing title."
     )
@@ -313,7 +315,7 @@ def init_project(pro: Project, args: argparse.Namespace) -> None:
         normalize_project_title(project_title) if not args.filesystem_name else args.filesystem_name
     )
     if not normalized_project_title:
-        log.error("Project title contains only forbidden characters")
+        log.error("Project title contains only special characters")
         sys.exit(-1)
     log.debug(f"Creating new project in KiCad {args.version}")
     versions = {"8": Version.K8, "9": Version.K9, "10": Version.K10}
