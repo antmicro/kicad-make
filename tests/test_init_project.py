@@ -128,12 +128,12 @@ class InitProjectTest(KmakeTestCase, unittest.TestCase):
 
     def test_init_only_special_chars(self) -> None:
         """Test if title is set in schematic and PCB files, when only special characters are normalized"""
+        self.skip_tearDown = True
         with self.assertRaises(SystemExit) as status:
             with self.assertLogs(level=logging.ERROR) as log:
                 self.run_test_command(["-v", self.kicad_version, "-t", "!@#$%"])
         self.assertEqual(status.exception.code, -1)
-        self.assertIn("Project title contains only forbidden characters", log.output[0])
-        self.skip_tearDown = True
+        self.assertIn("Project title contains only special characters", log.output[0])
 
     def test_init_normalization(self) -> None:
         """Test if title is normalized in filenames but not in project title on schematic and PCB"""
