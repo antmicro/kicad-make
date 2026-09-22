@@ -1,3 +1,5 @@
+from datetime import date
+import datetime
 import argparse
 import csv
 import dataclasses
@@ -276,6 +278,7 @@ def save_yaml(output_file: TextIO, groups: list[ComponentGroup], pro: KicadProje
             "name": pro.project_name,
             "revision": pro.sch_root.title_block.rev,
             "sha": get_sha(pro),
+            "bom_creation_date": date.today().isoformat(),
         },
     }
     yaml.dump(content, output_file, indent=4)
