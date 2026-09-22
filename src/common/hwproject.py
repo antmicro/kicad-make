@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 from pathlib import Path
-from serde import serde, field, to_dict
-from serde.yaml import from_yaml, to_yaml
 from typing import Any
+
+from serde import field, serde, to_dict
+from serde.yaml import from_yaml, to_yaml
 
 
 @serde

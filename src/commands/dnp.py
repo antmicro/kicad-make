@@ -3,8 +3,8 @@ import itertools
 import logging
 import re
 import sys
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from askiff import Board, Project, Schematic
 from askiff.symbol import SymbolSchematic

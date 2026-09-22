@@ -1,5 +1,5 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from askiff import Board, Schematic
 from kmake_test_common import KmakeTestCase

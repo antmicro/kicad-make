@@ -6,7 +6,7 @@ import logging
 import re
 from pathlib import Path
 
-from askiff.board import LayerDef, Via, Board
+from askiff.board import Board, LayerDef, Via
 from askiff.common_pcb import Layer, LayerCopper
 
 from common.kicad_project import KicadProject

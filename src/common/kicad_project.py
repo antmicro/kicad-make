@@ -7,10 +7,10 @@ import subprocess
 from pathlib import Path
 
 from askiff import Project
+from askiff.symbol import SymbolSchematic
 from platformdirs import PlatformDirs
 
 from .kmake_helper import get_kicad_cli_command
-from askiff.symbol import SymbolSchematic
 
 log = logging.getLogger(__name__)
 

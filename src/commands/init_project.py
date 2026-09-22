@@ -1,13 +1,13 @@
-import platformdirs
-from pathlib import Path
 import argparse
 import datetime
 import logging
-import sys
 import re
+import sys
+from pathlib import Path
 
+import platformdirs
 from askiff import Board, Project, Schematic
-from askiff.common import Paper, PaperSize, TitleBlock, EmbeddedFile, EmbeddedFileType
+from askiff.common import EmbeddedFile, EmbeddedFileType, Paper, PaperSize, TitleBlock
 from askiff.const import Version
 
 log = logging.getLogger(__name__)

@@ -1,10 +1,11 @@
 import logging
+import shutil
 import unittest
 from pathlib import Path
-import shutil
-from kmake_test_common import KmakeTestCase, KicadProject
-from askiff import Schematic
+
 import yaml
+from askiff import Schematic
+from kmake_test_common import KicadProject, KmakeTestCase
 
 
 class BomTest(KmakeTestCase, unittest.TestCase):

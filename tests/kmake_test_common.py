@@ -6,10 +6,10 @@ from typing import List
 
 import git
 from askiff.board import Board
-from common.kicad_project import KicadProject as _KicadProject
-from common.kmake_helper import run_kicad_cli
 
 import kmake
+from common.kicad_project import KicadProject as _KicadProject
+from common.kmake_helper import run_kicad_cli
 
 KICAD_VERSION = "10"
 

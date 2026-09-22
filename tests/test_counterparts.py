@@ -1,8 +1,9 @@
-from askiff import Schematic
-from kmake_test_common import KicadProject, KmakeTestCase
 import unittest
 from pathlib import Path
+
 import yaml
+from askiff import Schematic
+from kmake_test_common import KicadProject, KmakeTestCase
 
 
 class CounterpartsTest(KmakeTestCase, unittest.TestCase):

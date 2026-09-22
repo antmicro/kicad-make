@@ -1,8 +1,8 @@
 import argparse
-from pathlib import Path
 import logging
+from pathlib import Path
 
-from common.hwproject import Hwproject, Counterpart
+from common.hwproject import Counterpart, Hwproject
 from common.kicad_project import KicadProject
 
 log = logging.getLogger(__name__)

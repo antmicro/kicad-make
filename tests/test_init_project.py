@@ -8,7 +8,7 @@ from pathlib import Path
 
 from askiff import Board, Schematic
 from askiff.common import PaperSize, TitleBlock
-from kmake_test_common import KicadProject, KmakeTestCase, KICAD_VERSION
+from kmake_test_common import KICAD_VERSION, KicadProject, KmakeTestCase
 
 
 class InitProjectTest(KmakeTestCase, unittest.TestCase):

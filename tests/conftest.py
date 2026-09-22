@@ -1,9 +1,10 @@
-import pytest
 from typing import cast
-from _pytest.config.argparsing import Parser
-from _pytest.config import Config
-from _pytest.fixtures import FixtureRequest
+
 import kmake_test_common
+import pytest
+from _pytest.config import Config
+from _pytest.config.argparsing import Parser
+from _pytest.fixtures import FixtureRequest
 
 
 def pytest_addoption(parser: Parser) -> None:

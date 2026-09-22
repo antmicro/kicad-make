@@ -1,12 +1,11 @@
 import argparse
 import logging
 import sys
-
-from common.kicad_project import KicadProject
-from askiff.board import Board
 from pathlib import Path
 
-from askiff.board import LayerCopper
+from askiff.board import Board, LayerCopper
+
+from common.kicad_project import KicadProject
 
 log = logging.getLogger(__name__)
 
