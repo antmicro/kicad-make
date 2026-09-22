@@ -1,8 +1,8 @@
-from datetime import date
 import argparse
 import csv
 import dataclasses
 import logging
+from datetime import date
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Self, TextIO
