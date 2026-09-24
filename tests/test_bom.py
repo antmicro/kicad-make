@@ -127,7 +127,7 @@ class BomTest(KmakeTestCase, unittest.TestCase):
         ref = yaml.safe_load(Path(self.ref_dir / "test_project-BOM-populated.yaml").read_text())
         target = yaml.safe_load(Path(self.target_dir / "doc" / "test_project-BOM-populated.yaml").read_text())
         target["target"].pop("sha")  # Remove sha as it is subject to change
-        target["target"].pop("bom_creation_date")  # Remove date as it is subject to change
+        target.pop("bom_creation_date")  # Remove date as it is subject to change
         self.assertDictEqual(ref, target)
 
 
