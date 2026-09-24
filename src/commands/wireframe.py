@@ -2,6 +2,7 @@ import argparse
 import json
 import logging
 import shutil
+import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import Any
@@ -10,6 +11,7 @@ from askiff.board import Board, Layer
 from askiff.common import Effects, Font, Justify, Position, Size
 from askiff.common_pcb import BoardSide
 
+from commands.pcb_filter import layer_from_user_name, layer_to_user_name
 from common.kicad_project import KicadProject
 from common.kmake_helper import run_kicad_cli
 
@@ -255,6 +257,12 @@ def generate_wireframe(
     output_folder = pro.fab_dir / "wireframe"
     output_folder.mkdir(parents=True, exist_ok=True)
 
+    log.info("Loading PCB")
+    board = Board.from_file(Path(args.input))
+    layers_on_board = {str(board_layer.layer) for board_layer in board.layer_map}
+    log.debug(f"Available layers on board: {[layer for layer in layers_on_board]}")
+    log.debug(f"Layers to export: {export_layers}")
+
     for side in sides:
         with NamedTemporaryFile(suffix=".kicad_pcb", delete=not args.debug) as fp:
             oname_side = f"{oname}_{side}" if side != "" else oname
@@ -270,9 +278,21 @@ def generate_wireframe(
                 reset_footprint_val_props(fp.name)
 
             for layer in export_layers:
-                slayer = layer.split(",")
-                slayer = [substitute_layer_vars(sl, side) for sl in slayer]
-                layer = ",".join(slayer)
+                split_export_layers = layer.split(",")
+                split_export_layers = [substitute_layer_vars(sl, side) for sl in split_export_layers]
+                layers_to_export = [layer_from_user_name(export_layer) for export_layer in split_export_layers]
+                layers_to_export_on_board = list()
+                for board_layer in layers_to_export:
+                    if board_layer in layers_on_board:
+                        layers_to_export_on_board.append(layer_to_user_name(board_layer))
+                    else:
+                        log.warning(f"No {str(board_layer)} layer in KiCad PCB file - output will be reduced")
+
+                if not layers_to_export_on_board:
+                    log.error(f"No {export_layers} layers found on the board. Can't perform wireframe generation")
+                    sys.exit(-1)
+
+                layer = ",".join(str(export_layer) for export_layer in layers_to_export_on_board)
 
                 if len(export_layers) == 1:
                     oname_side_l = oname_side

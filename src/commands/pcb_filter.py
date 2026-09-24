@@ -6,6 +6,7 @@ import math
 import re
 from math import inf
 from pathlib import Path
+from types import MappingProxyType
 
 from askiff.board import Board, Layer, Via
 from askiff.common import BBox, Effects, Justify, JustifyH, Position, Stroke
@@ -38,6 +39,22 @@ from askiff.gritems import (
 from common.kicad_project import KicadProject
 
 log = logging.getLogger(__name__)
+
+# Immutable dict
+LAYER_NAMES_MAP = MappingProxyType(
+    {
+        "User.Comments": "Cmts.User",
+        "User.Drawings": "Dwgs.User",
+        "F.Silkscreen": "F.SilkS",
+        "B.Silkscreen": "B.SilkS",
+        "F.Adhesive": "F.Adhes",
+        "B.Adhesive": "B.Adhes",
+        "User.Eco1": "Eco1.User",
+        "User.Eco2": "Eco2.User",
+        "F.Courtyard": "F.CrtYd",
+        "B.Courtyard": "B.CrtYd",
+    }
+)
 
 
 def add_subparser(subparsers: argparse._SubParsersAction) -> None:
@@ -332,21 +349,25 @@ def layer_filtration(board: Board, allowed_layers: str | None, allowed_layers_fu
                 prop.hide = True
 
 
+def layer_from_user_name(layer: str) -> str:
+    new_layer = LAYER_NAMES_MAP.get(layer)
+    log.debug(f"Layer user name: {layer}, new layer name: {new_layer}")
+    return new_layer if new_layer else layer
+
+
+def layer_to_user_name(layer: str) -> str:
+    # Find dict key from value
+    new_layer = next((usr_name for usr_name, std_name in LAYER_NAMES_MAP.items() if std_name == layer), None)
+    log.debug(f"Layer standard name: {layer}, layer user name: {new_layer}")
+    return new_layer if new_layer else layer
+
+
 def std_layer_names(layers_str: str) -> LayerSet[BaseLayer]:
     """Normalize layer names & split into list"""
-    layers_str = (
-        layers_str.replace("User.Comments", "Cmts.User")
-        .replace("User.Drawings", "Dwgs.User")
-        .replace("F.Silkscreen", "F.SilkS")
-        .replace("B.Silkscreen", "B.SilkS")
-        .replace("F.Adhesive", "F.Adhes")
-        .replace("B.Adhesive", "B.Adhes")
-        .replace("User.Eco1", "Eco1.User")
-        .replace("User.Eco2", "Eco2.User")
-        .replace("F.Courtyard", "F.CrtYd")
-        .replace("B.Courtyard", "B.CrtYd")
-    )
+
     layers_list = [lr.strip() for lr in layers_str.split(",")]
+    layers_list = [layer_from_user_name(layer) for layer in layers_list]
+
     return LayerSet(*(BaseLayer.deserialize_downcast(layer) for layer in layers_list))
 
 
