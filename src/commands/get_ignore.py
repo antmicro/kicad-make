@@ -29,6 +29,9 @@ fp-info-cache
 ~*.lck
 \#auto_saved_files#
 
+#.history files
+.history
+
 # Netlist files (exported from Eeschema)
 *.net
 
