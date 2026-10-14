@@ -137,6 +137,7 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     if args.fix_legacy:
         cleanup_pcb_legacy_dnp(pcb)
         cleanup_sch_not_in_bom(pro)
+        sym_not_in_bom = [s for s in sym_not_in_bom if s not in sym_dnp]
 
     update_footprints_state(sym_dnp, pcb, "dnp")
     update_footprints_state(sym_not_in_bom, pcb, "exclude_from_bom")
