@@ -58,7 +58,6 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run(pro: Project, args: argparse.Namespace) -> None:
-
     # Read in all schematic files
     if args.list_broken and args.fix_legacy:
         raise RuntimeError("Only one of [`--list-broken`, `--fix-legacy`] can be specified")
@@ -137,10 +136,19 @@ def run(pro: Project, args: argparse.Namespace) -> None:
     log.debug("Updating PCB")
     if args.fix_legacy:
         cleanup_pcb_legacy_dnp(pcb)
+        cleanup_sch_not_in_bom(pro)
 
     update_footprints_state(sym_dnp, pcb, "dnp")
     update_footprints_state(sym_not_in_bom, pcb, "exclude_from_bom")
     pro.save()
+
+
+def cleanup_sch_not_in_bom(pro: Project) -> None:
+    """Cleanup redundant not-in-bom settings on sch (if dnp is set too)"""
+    for sch in pro.sch:
+        for sym in sch.symbols:
+            if sym.dnp:
+                sym.in_bom = True
 
 
 def handle_legacy_dnp(pro: Project, args: argparse.Namespace, broken_logs: list[str]) -> None:
@@ -205,7 +213,6 @@ def find_components_by_attr(
     sheet_filter: Callable,
     label: str,
 ) -> list[str]:
-
     filtered_components = list(filter(component_filter, pro.get_all_sym()))
     log.debug(
         f"Found {len(filtered_components)} component{'s' if len(filtered_components) != 1 else ''} marked {label}"
