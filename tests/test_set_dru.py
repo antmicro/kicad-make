@@ -11,7 +11,7 @@ from commands.set_drc import read_dru_file
 
 class SetDruTest(KmakeTestCase, unittest.TestCase):
     def __init__(self, method_name: str = "runTest") -> None:
-        KmakeTestCase.__init__(self, "set-dru", shared_dir=str(self.TEST_DIR / "share-dir"))
+        KmakeTestCase.__init__(self, "set-dru", kmake_config_dir=str(self.TEST_DIR / "kmake-config-dir"))
         unittest.TestCase.__init__(self, method_name)
 
     @patch("sys.stdout", new_callable=StringIO)
@@ -43,7 +43,7 @@ class SetDruTest(KmakeTestCase, unittest.TestCase):
         self.assertIn("Rules updated successfully", log.output[0])
 
         dru_template = read_dru_file(
-            Path(self.TEST_DIR / "share-dir" / "pcb-drc-templates" / "K410T-devboard.kicad_dru")
+            Path(Path(self.kmake_config_dir) / "templates" / "drc" / "K410T-devboard" / "template.kicad_dru")
         )
         dru_target = read_dru_file(self.kpro.dru_file)
         for rule in dru_template.rules:

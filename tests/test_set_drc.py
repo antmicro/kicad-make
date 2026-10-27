@@ -2,6 +2,7 @@ import json
 import logging
 import unittest
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from kmake_test_common import KmakeTestCase
@@ -9,7 +10,7 @@ from kmake_test_common import KmakeTestCase
 
 class SetDrcTest(KmakeTestCase, unittest.TestCase):
     def __init__(self, method_name: str = "runTest") -> None:
-        KmakeTestCase.__init__(self, "set-drc", shared_dir=str(self.TEST_DIR / "share-dir"))
+        KmakeTestCase.__init__(self, "set-drc", kmake_config_dir=str(self.TEST_DIR / "kmake-config-dir"))
         unittest.TestCase.__init__(self, method_name)
 
     @patch("sys.stdout", new_callable=StringIO)
@@ -39,7 +40,7 @@ class SetDrcTest(KmakeTestCase, unittest.TestCase):
         # first make sure project rules and template rules are different
         with open(self.kpro.kicad_pro_path, "r") as f:
             project_file_content = json.load(f)
-        with open(self.TEST_DIR / "share-dir" / "pcb-drc-templates" / "7E.kicad_pro", "r") as f:
+        with open(Path(self.kmake_config_dir) / "templates" / "drc" / "7E" / "template.kicad_pro", "r") as f:
             template_file_content = json.load(f)
         project_rules = project_file_content["board"]["design_settings"]["rules"]
         template_rules = template_file_content["board"]["design_settings"]["rules"]
@@ -52,7 +53,7 @@ class SetDrcTest(KmakeTestCase, unittest.TestCase):
         # now make sure project rules and template rules are the same
         with open(self.kpro.kicad_pro_path, "r") as f:
             project_file_content = json.load(f)
-        with open(self.TEST_DIR / "share-dir" / "pcb-drc-templates" / "7E.kicad_pro", "r") as f:
+        with open(Path(self.kmake_config_dir) / "templates" / "drc" / "7E" / "template.kicad_pro", "r") as f:
             template_file_content = json.load(f)
         project_rules = project_file_content["board"]["design_settings"]["rules"]
         template_rules = template_file_content["board"]["design_settings"]["rules"]

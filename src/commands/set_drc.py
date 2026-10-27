@@ -10,8 +10,8 @@ from common.kicad_project import KicadProject
 
 log = logging.getLogger(__name__)
 
-TEMPLATES_NAME = "pcb-drc-templates"
-TEMPLATES_DECRIPTION_NAME = "description.json"
+TEMPLATES_DIR = "templates/drc"
+TEMPLATES_NAME = "template"
 
 
 def read_json_file(file_path: Path) -> dict:
@@ -44,16 +44,17 @@ def get_extension_from_type(template_type: str) -> str:
     sys.exit(1)
 
 
-def find_templates(local_share_dir: Path, template_type: str) -> dict:
+def find_templates(kmake_config_dir: Path, template_type: str) -> dict:
     extension = get_extension_from_type(template_type)
-    templates_path = local_share_dir / TEMPLATES_NAME
+    templates_path = kmake_config_dir / TEMPLATES_DIR
+    log.debug(f"Looking for {template_type} templates in {templates_path}")
     templates: dict = dict(template_type=list())
 
     if not templates_path.exists():
         log.error("DRC templates path doesn't exist")
         return templates
 
-    templates[template_type] = [template.stem for template in list(templates_path.glob(f"*{extension}"))]
+    templates[template_type] = [template.parent.name for template in list(templates_path.rglob(f"*{extension}"))]
 
     if not len(templates[template_type]):
         log.warning(f"No valid {template_type} templates found")
@@ -61,19 +62,11 @@ def find_templates(local_share_dir: Path, template_type: str) -> dict:
     return templates
 
 
-def read_description_file(local_share_dir: Path) -> dict:
-    return read_json_file(local_share_dir / TEMPLATES_NAME / TEMPLATES_DECRIPTION_NAME)
-
-
-def show_templates(local_share_dir: Path, templates: dict, kind: str) -> None:
-    descriptors = read_description_file(local_share_dir)
-
+def show_templates(kmake_config_dir: Path, templates: dict, kind: str) -> None:
     print(" ")
     print(f"Available {kind} templates:")
     for template in templates[kind]:
-        if template in descriptors:
-            template = template + " - " + descriptors[template]
-        print(template)
+        print("-", template)
 
 
 def extract_drc_rules(kicad_file_content: dict) -> dict:
@@ -89,23 +82,24 @@ def extract_drc_rules(kicad_file_content: dict) -> dict:
     sys.exit(1)
 
 
-def get_drc_rules(template_path: Path) -> dict:
-    file_content = read_json_file(template_path)
+def set_drc_template(pro: KicadProject, template: Path, set_severities: bool) -> None:
+    K_BOARD = "board"  # noqa: N806
+    K_PCB_SETT = "design_settings"  # noqa: N806
+    K_SEV = "rule_severities"  # noqa: N806
+    template_path = (pro.kmake_config_path / TEMPLATES_DIR / template.name / TEMPLATES_NAME).with_suffix(".kicad_pro")
+    template_content = read_json_file(template_path)
 
-    return extract_drc_rules(file_content)
+    target_content = read_json_file(pro.kicad_pro_path)
+    board_settings = target_content.setdefault(K_BOARD, {}).setdefault(K_PCB_SETT, {})
 
+    board_settings["rules"] = extract_drc_rules(template_content)
 
-def set_drc_template(pro: KicadProject, template: Path) -> None:
-    drc_rules = get_drc_rules(pro.local_share_path / TEMPLATES_NAME / template)
-    target_file_content = read_json_file(pro.kicad_pro_path)
-    if "board" not in target_file_content:
-        target_file_content["board"] = {}
-    if "design_settings" not in target_file_content["board"]:
-        target_file_content["board"]["design_settings"] = {}
+    if set_severities:
+        template_board_settings = template_content.setdefault(K_BOARD, {}).setdefault(K_PCB_SETT, {})
+        board_settings[K_SEV] = template_board_settings.setdefault(K_SEV, {})
+        target_content.setdefault("erc", {})[K_SEV] = template_content.setdefault("erc", {}).setdefault(K_SEV, {})
 
-    target_file_content["board"]["design_settings"]["rules"] = drc_rules
-
-    save_json_file(pro.kicad_pro_path, target_file_content)
+    save_json_file(pro.kicad_pro_path, target_content)
     log.info("Rules updated successfully")
 
 
@@ -126,7 +120,9 @@ def create_project_dru_if_not_exists(pro: KicadProject) -> None:
 
 
 def set_dru_rules(pro: KicadProject, template: Path) -> None:
-    dru_template = read_dru_file(pro.local_share_path / TEMPLATES_NAME / template)
+    dru_template = read_dru_file(
+        (pro.kmake_config_path / TEMPLATES_DIR / template / TEMPLATES_NAME).with_suffix(DesignRulesFile.fs_ext)
+    )
     current_rules_names = {rule.name for rule in pro.dru_root.rules}
     for rule in dru_template.rules:
         if rule.name not in current_rules_names:
@@ -150,6 +146,12 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
         default=None,
         help="Manufacturer DRC rules set",
     )
+    set_drc_parser.add_argument(
+        "--no-severities",
+        action="store_false",
+        dest="set_severities",
+        help="Skip setting rule severities",
+    )
 
     set_dru_parser = subparsers.add_parser("set-dru", help="Sets `DRU` rules from provided template")
     set_dru_parser.add_argument(
@@ -165,10 +167,10 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run_drc(pro: KicadProject, args: argparse.Namespace) -> None:
-    templates = find_templates(pro.local_share_path, "DRC")
+    templates = find_templates(pro.kmake_config_path, "DRC")
 
     if args.drc is None:
-        show_templates(pro.local_share_path, templates, "DRC")
+        show_templates(pro.kmake_config_path, templates, "DRC")
         return
 
     if args.drc not in templates["DRC"]:
@@ -179,14 +181,14 @@ def run_drc(pro: KicadProject, args: argparse.Namespace) -> None:
         log.error("No .kicad_pro file in project directory")
         sys.exit(1)
 
-    set_drc_template(pro, Path(args.drc).with_suffix(".kicad_pro"))
+    set_drc_template(pro, Path(args.drc), args.set_severities)
 
 
 def run_dru(pro: KicadProject, args: argparse.Namespace) -> None:
-    templates = find_templates(pro.local_share_path, "DRU")
+    templates = find_templates(pro.kmake_config_path, "DRU")
 
     if args.dru is None:
-        show_templates(pro.local_share_path, templates, "DRU")
+        show_templates(pro.kmake_config_path, templates, "DRU")
         return
 
     if args.dru not in templates["DRU"]:
@@ -194,4 +196,4 @@ def run_dru(pro: KicadProject, args: argparse.Namespace) -> None:
         sys.exit(1)
 
     create_project_dru_if_not_exists(pro)
-    set_dru_rules(pro, Path(args.dru).with_suffix(DesignRulesFile.fs_ext))
+    set_dru_rules(pro, Path(args.dru))
