@@ -9,6 +9,8 @@ from kmake_test_common import KmakeTestCase
 
 
 class SetDrcTest(KmakeTestCase, unittest.TestCase):
+    assert_project_unmodified: bool = False
+
     def __init__(self, method_name: str = "runTest") -> None:
         KmakeTestCase.__init__(self, "set-drc", kmake_config_dir=str(self.TEST_DIR / "kmake-config-dir"))
         unittest.TestCase.__init__(self, method_name)

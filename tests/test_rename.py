@@ -4,6 +4,7 @@ from kmake_test_common import KicadProject, KmakeTestCase
 
 
 class RenameTest(KmakeTestCase, unittest.TestCase):
+    assert_project_unmodified: bool = False
 
     def __init__(self, method_name: str = "runTest") -> None:
         KmakeTestCase.__init__(self, "rename")

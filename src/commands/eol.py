@@ -2,8 +2,9 @@
 
 import argparse
 import logging
+import sys
 
-from common.kicad_project import KicadProject
+from askiff import Project
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     parser.set_defaults(func=run)
 
 
-def _build_lookup(pro: KicadProject) -> dict[str, tuple[str, str]]:
+def _build_lookup(pro: Project) -> dict[str, tuple[str, str]]:
     """Build a map of symbol name -> (Lifecycle, MPN) value from every project symbol library."""
     lifecycle_by_symbol: dict[str, tuple[str, str]] = {}
     for _lib_name, symbol_lib in pro.lib.sym:
@@ -33,7 +34,7 @@ def _build_lookup(pro: KicadProject) -> dict[str, tuple[str, str]]:
     return lifecycle_by_symbol
 
 
-def run(pro: KicadProject, args: argparse.Namespace) -> None:
+def run(pro: Project, args: argparse.Namespace) -> None:
     """Scan schematics and print components whose symbol lifecycle is NRND or OBSOLETE."""
     symbol_lookup = _build_lookup(pro)
 
@@ -54,7 +55,8 @@ def run(pro: KicadProject, args: argparse.Namespace) -> None:
 
     if flagged:
         log.warning(f"Found {len(flagged)} component(s) with Lifecycle issues:")
-        print("\n".join(flagged))
-        exit(1)
+        for f in flagged:
+            log.warning(f)
+        sys.exit(1)
     else:
         log.info("No End-Of-Life components found.")

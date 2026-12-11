@@ -39,4 +39,7 @@ class CounterpartsTest(KmakeTestCase, unittest.TestCase):
                 s.properties.set("MPN", "U2-test-MPN")
                 s.properties.set("Manufacturer", "U2-test-Manufacturer")
         sch.to_file()
+        self.project_repo.git.add(A=True)
+        self.project_repo.index.commit("Prepare Testcase")
+
         self.kpro = KicadProject()
