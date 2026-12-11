@@ -3,9 +3,11 @@
 from . import (
     auxorigin,
     bom,
+    check,
     clean,
-    metadata,
+    counterparts,
     dnp,
+    eol,
     gerbers,
     get_ignore,
     globlib,
@@ -14,6 +16,7 @@ from . import (
     kibuzzard_to_graphic,
     loclib,
     logos,
+    metadata,
     netlist,
     pcb_filter,
     pnp,
@@ -26,6 +29,4 @@ from . import (
     step,
     version,
     wireframe,
-    check,
-    counterparts,
 )
