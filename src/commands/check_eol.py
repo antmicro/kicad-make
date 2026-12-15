@@ -15,7 +15,7 @@ def add_subparser(subparsers: argparse._SubParsersAction) -> None:
     """Create kmake eol subparser"""
 
     parser = subparsers.add_parser(
-        "eol",
+        "check-eol",
         help="Check components on schematics for End-Of-Life lifecycle statuses (NRND, OBSOLETE)",
         description="Validate components on schematics against the Lifecycle field of the "
         "corresponding symbol in the project library and print those marked as NRND or OBSOLETE.",

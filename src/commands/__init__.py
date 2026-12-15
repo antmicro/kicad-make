@@ -7,7 +7,7 @@ from . import (
     clean,
     counterparts,
     dnp,
-    eol,
+    check_eol,
     gerbers,
     get_ignore,
     globlib,

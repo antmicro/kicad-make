@@ -34,7 +34,7 @@ def _mock_project(symbols: list[MagicMock], schematic_symbols: list[MagicMock]) 
 class EolTest(KmakeTestCase, unittest.TestCase):
     # Make sure to pass design_dir & tested_cmd to super class constructor
     def __init__(self, method_name: str = "runTest") -> None:
-        KmakeTestCase.__init__(self, "eol")
+        KmakeTestCase.__init__(self, "check-eol")
         unittest.TestCase.__init__(self, method_name)
 
     def test_eol_command_runs(self) -> None:
